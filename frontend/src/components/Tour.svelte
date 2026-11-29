@@ -126,8 +126,10 @@
     <div class="acts">
       {#if !last}<button type="button" class="btn quiet-btn skip" onclick={ondone}>{t('tourSkip')}</button>{/if}
       <span class="grow"></span>
-      {#if index > 0}<button type="button" class="btn back" onclick={() => go(-1)}>{t('tourBack')}</button>{/if}
-      <button type="button" class="btn primary" bind:this={nextBtn} onclick={() => go(1)}>{last ? t('tourDone') : t('tourNext')}</button>
+      <span class="pair">
+        {#if index > 0}<button type="button" class="btn back" onclick={() => go(-1)}>{t('tourBack')}</button>{/if}
+        <button type="button" class="btn primary" bind:this={nextBtn} onclick={() => go(1)}>{last ? t('tourDone') : t('tourNext')}</button>
+      </span>
     </div>
   </div>
 </div>
@@ -161,5 +163,8 @@
   .grow { flex: 1; }
   .acts .btn { min-height: 44px; padding: 0 18px; }
   .acts .quiet-btn { padding: 0 8px; margin-left: -8px; font-weight: 500; color: var(--quiet); }
-  @media (max-width: 359px) { .acts { flex-wrap: wrap; } }
+  /* Back and Next stay together; when the bubble is too narrow for all three, Skip keeps the first line and the pair moves below it, to the right */
+  .acts { flex-wrap: wrap; row-gap: 6px; }
+  .pair { display: flex; gap: 8px; margin-left: auto; }
+  @media (max-width: 400px) { .acts, .pair { column-gap: 4px; } .acts .btn { padding: 0 13px; } .acts .quiet-btn { padding: 0 6px; margin-left: -6px; } }
 </style>

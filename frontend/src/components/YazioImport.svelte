@@ -169,6 +169,7 @@
   // The preview as it counts with the choice: what is switched off counts 0 (the server does not write it, and in a refresh does not touch it).
   const pv = $derived<YazioPreview | null>(preview ? {
     ...preview,
+    days: sel.meals ? preview.days : 0,
     entries_total: sel.meals ? preview.entries_total : 0, foods_created: sel.meals ? preview.foods_created : 0,
     entries_updated: sel.meals ? preview.entries_updated : 0, entries_removed: sel.meals ? preview.entries_removed : 0,
     weights: sel.weight ? preview.weights : 0, weights_updated: sel.weight ? preview.weights_updated : 0,
@@ -183,7 +184,7 @@
       : area === 'activity' ? p.activity_days + p.activity_kept + p.activity_updated > 0
         : area === 'workouts' ? p.workouts + p.workouts_already + p.workouts_updated + p.workouts_removed > 0 : true;
   const on = (p: YazioPreview, area: YazioArea) => sel[area] && has(p, area);
-  const changes = (p: YazioPreview) => p.entries_total + p.foods_created + p.weights + p.water + p.activity_days + p.workouts
+  const changes = (p: YazioPreview) => Number(p.goal_set) + p.entries_total + p.foods_created + p.weights + p.water + p.activity_days + p.workouts
     + p.entries_updated + p.entries_removed + p.workouts_updated + p.workouts_removed + p.weights_updated + p.water_updated + p.activity_updated;
   const runError = $derived(run?.state === 'error' ? t('yzRunFailed', { reason: run.error ?? '' }) : run?.state === 'cancelled' ? t('yzRunCancelled') : '');
 </script>

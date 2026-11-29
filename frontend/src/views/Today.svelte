@@ -489,6 +489,8 @@
   .tl { font-size: 12px; font-weight: 600; white-space: nowrap; letter-spacing: -0.01em; }
   .tv { font-size: 26px; line-height: 1; white-space: nowrap; }
   .unit { font-size: 12px; font-weight: 500; letter-spacing: 0; }
+  /* narrow phones (360–400 px): three tiles leave ~80 px of text, so the label, number and unit get a little smaller instead of running into the edge */
+  @media (max-width: 400px) { .tile { padding: 12px 10px 12px 12px; } .tl { font-size: 11px; } .tv { font-size: 22px; } .unit { font-size: 10.5px; } }
 
   /* one grid for all cards, in the order of the layout: a single column on the phone, two on wide screens (`wide` spans both) */
   .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }

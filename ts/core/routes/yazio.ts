@@ -72,7 +72,7 @@ const stageHttp = (e: StageError) => new HttpError(({ too_large: 413, busy: 503 
 const busy = (text: string, seconds = 3) => new HttpError(429, text, { 'retry-after': String(seconds) });
 
 // Which areas to import: meals, weight, water, activity, workouts, goal. A key left out counts as on, no `select` at all as everything.
-const selectIn = nullish(z.object(Object.fromEntries(AREAS.map((a) => [a, nullish(pyBool())]))));
+const selectIn = nullish(z.object(Object.fromEntries(AREAS.map((a) => [a, nullish(pyBool())]))).strict());
 const confirmIn = z.object({ token: pyStr(0, 64), all_products: pyBool().default(false), expect_removed: nullish(z.object({ entries: pyInt().refine((n) => n >= 0), workouts: pyInt().refine((n) => n >= 0) })), select: selectIn });
 const previewIn = z.object({ all_products: pyBool().default(false), select: selectIn });
 const selectionOf = (value: Record<string, boolean | null> | null): Selection | null => value && Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null));
