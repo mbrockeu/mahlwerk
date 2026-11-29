@@ -402,8 +402,9 @@ export interface LabelScan {
 }
 
 /** GET vision/status: what the capture screen needs to know (no address, no key). */
-/** `kinds`: which photo jobs are on (only the app's on-device model sends it; a server leaves it out = meal and recipe). */
-export interface VisionState { enabled: boolean; configured: boolean; ready: boolean; per_hour: number; kinds?: string[] }
+/** `kinds`: which photo jobs are on (only the app's on-device model sends it; a server leaves it out = meal and recipe).
+ * `on_device`: the model runs on the phone itself (the app), so the photo never leaves it. */
+export interface VisionState { enabled: boolean; configured: boolean; ready: boolean; per_hour: number; kinds?: string[]; on_device?: boolean }
 /** One recognised part of a meal; amounts and values are ESTIMATES for the amount in the photo, every number may be missing. */
 export interface VisionMealItem { name: string; grams: number | null; kcal: number | null; protein_g: number | null; fat_g: number | null; carbs_g: number | null; confidence: number | null }
 export interface VisionMeal { items: VisionMealItem[]; note: string | null }

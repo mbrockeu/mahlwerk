@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte';
   import { api, ApiError } from '../lib/api';
   import { lang, t } from '../lib/i18n';
+  import { ui } from '../lib/store.svelte';
   import { failure, markNoticeSeen, noticeSeen, NothingFound, waitText, type VisionFailure } from '../lib/vision';
   import type { VisionMeal, VisionRecipe } from '../lib/types';
   import Icon from './Icon.svelte';
@@ -66,10 +67,13 @@
   const again = () => { if (last && remaining <= 0) void send(last); };
   const another = () => { clearInterval(countdown); release(); last = null; step = 'ready'; };
 
+  // with the model on the phone the photo stays there: no server or operator in the texts
+  const onDevice = $derived(ui.vision?.on_device === true);
   const text = (p: VisionFailure | 'nothing') => {
     if (p === 'nothing') return t(kind === 'meal' ? 'visNothingMeal' : 'visNothingRecipe');
     const w = waitText(p.wait);
-    return t(`visErr_${p.code}`, { n: w.n, unit: w.unit === 's' ? t('visSec') : t('visMin') });
+    const key = onDevice && (p.code === 'failed' || p.code === 'timeout') ? (`visErr_${p.code}Device` as const) : (`visErr_${p.code}` as const);
+    return t(key, { n: w.n, unit: w.unit === 's' ? t('visSec') : t('visMin') });
   };
   // a request that failed for a reason a second try cannot change has no "Try again"
   const retryable = $derived(problem !== null && problem !== 'nothing' && !['toolarge', 'unreadable', 'blocked', 'off'].includes(problem.code));
@@ -80,7 +84,7 @@
     <div class="notice">
       <Icon name="camera" size={26} />
       <h3>{t('visNoticeTitle')}</h3>
-      <p>{t(kind === 'meal' ? 'visNoticeMeal' : 'visNoticeRecipe')}</p>
+      <p>{t(kind === 'meal' ? (onDevice ? 'visNoticeMealDevice' : 'visNoticeMeal') : 'visNoticeRecipe')}</p>
       <button type="button" class="btn primary" onclick={understood}>{t('visNoticeOk')}</button>
     </div>
   {:else if step === 'ready'}
@@ -88,7 +92,7 @@
     <div class="shoot">
       <PhotoActions tone="primary" take maxSide={1600} maxBytes={4 * 1024 * 1024} chooseLabel={t('visChoose')} takeLabel={t('visTake')} onpick={send} />
     </div>
-    <p class="note small">{t('visPrivacy')}</p>
+    <p class="note small">{t(onDevice ? 'visPrivacyDevice' : 'visPrivacy')}</p>
   {:else if step === 'waiting'}
     <div class="wait" role="status" aria-live="polite">
       {#if preview}<img src={preview} alt="" class="thumb" />{/if}

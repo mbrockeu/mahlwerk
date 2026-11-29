@@ -61,7 +61,7 @@ export const DEVICE_VISION_ROUTES: Route[] = [
     if (req.user!.via_token) throw new HttpError(403, 'not available with an access token');
     const c = (await service(req.ctx)?.capabilities()) ?? NONE;
     const kinds = (['meal'] as VisionKind[]).filter((k) => c[k]); // only meal is wired up so far
-    return { enabled: kinds.length > 0, configured: kinds.length > 0, ready: kinds.length > 0, per_hour: 0, kinds };
+    return { enabled: kinds.length > 0, configured: kinds.length > 0, ready: kinds.length > 0, per_hour: 0, kinds, on_device: true };
   }),
   route('POST', '/api/v1/vision/meal', async (req) => {
     const svc = service(req.ctx);

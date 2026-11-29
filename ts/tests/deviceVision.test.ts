@@ -38,7 +38,7 @@ const CAPS = { ios: '26.0', foundationModels: true, deviceVision: { meal: true, 
 
 test('capabilities are asked once and cached; the status offers meal only when the device can', async () => {
   const a = await app({ caps: CAPS });
-  assert.deepEqual(await a.status(), { enabled: true, configured: true, ready: true, per_hour: 0, kinds: ['meal'] });
+  assert.deepEqual(await a.status(), { enabled: true, configured: true, ready: true, per_hour: 0, kinds: ['meal'], on_device: true });
   await a.status();
   await a.status();
   assert.equal(a.count('capabilities'), 1);
