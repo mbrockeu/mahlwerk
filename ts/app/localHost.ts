@@ -10,7 +10,7 @@
 // - sign-in: `single` (one person, no password, no session); OIDC and the demo account (switch) do not exist;
 // - access tokens, webhooks: nothing outside the device can reach it (switches fixed off, the profile hides their cards);
 // - web recipes, Yazio sign-in, photo recognition and the label reader: switches fixed off; web recipes would need DNS and a pinned
-//   address on the bridge (see outgoing.ts), the photo parts the parked vision ops;
+//   address on the bridge (see outgoing.ts), the server-model photo parts (MAHLWERK_VISION off; the meal photo is answered by deviceVision.ts instead);
 // On: the Yazio file import (export ZIP or JSON files, unpacked in memory with DecompressionStream, like on the server; the direct
 // sign-in stays off: it needs the Yazio app's client id and secret, which an app bundle must not carry);
 // Cookidoo (its client follows redirects by hand and keeps its own cookies, so the plain `http` op is enough; the account is
@@ -34,6 +34,7 @@ import { AppCatalogRefresh } from './catalogDownload.ts';
 import type { Catalog } from '../core/catalog.ts';
 import type { Outgoing } from '../core/outgoing.ts';
 import { openNativeDb } from './nativeDb.ts';
+import { bridgeDeviceVision, DEVICE_VISION_ROUTES } from './deviceVision.ts';
 import { bridgeOutgoing } from './outgoing.ts';
 import { bridgeKeyFile } from './vaultKey.ts';
 
@@ -45,7 +46,9 @@ export const APP_ENV: Record<string, string> = {
 };
 
 /** The routes of the app: all of core (the direct Yazio sign-in answers "switched off" like a server without it). */
-export const APP_ROUTES: Route[] = [...ROUTES, ...BACKUP_ROUTES]; // plus the iCloud file backup (backup.ts), app only
+const DEVICE_PATHS = new Set(DEVICE_VISION_ROUTES.map((r) => `${r.method} ${r.path}`));
+export const APP_ROUTES: Route[] = [...ROUTES.filter((r) => !DEVICE_PATHS.has(`${r.method} ${r.path}`)), ...DEVICE_VISION_ROUTES, ...BACKUP_ROUTES]; // vision: the device's own model (deviceVision.ts)
+const _unused = null; // plus the iCloud file backup (backup.ts), app only
 
 export interface LocalAnswer { status: number; headers: Record<string, string>; body: Uint8Array | null }
 export type Dispatch = (method: string, path: string, query: string, headers: Record<string, string>, body?: Uint8Array | null) => Promise<LocalAnswer>;
@@ -66,7 +69,7 @@ export async function openLocal(opts: LocalOptions): Promise<{ ctx: Ctx; dispatc
   const foodLinks: FoodLinks = { cookidooUrl: () => null, webLink: safeLink, hostLabel };
   const ctx: Ctx = {
     db, env: { ...(opts.env ?? {}), ...APP_ENV }, now: opts.now ?? (() => Date.now() / 1000),
-    services: { out: bridgeOutgoing(opts.bridge, ['off', 'cookidoo', 'catalog']), catalog: bridgeCatalog(opts.bridge), foodLinks, keyFile: bridgeKeyFile(opts.bridge) },
+    services: { out: bridgeOutgoing(opts.bridge, ['off', 'cookidoo', 'catalog']), catalog: bridgeCatalog(opts.bridge), foodLinks, keyFile: bridgeKeyFile(opts.bridge), deviceVision: bridgeDeviceVision(opts.bridge) },
   };
   ctx.services.refresh = new AppCatalogRefresh({ bridge: opts.bridge, out: ctx.services.out as Outgoing, catalog: ctx.services.catalog as Catalog,
     manifestUrl: ctx.env.MAHLWERK_CATALOG_MANIFEST, now: ctx.now }); // "refresh" in the admin area: the published file, see catalogDownload.ts

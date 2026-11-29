@@ -101,7 +101,7 @@ export const openEditor = (req: EditorRequest) => { if (viewingDemo()) { toast(t
 export const openRecipe = (req: RecipeRequest) => { if (viewingDemo()) { toast(t('demoAcctBlocked')); return; } ui.recipe = req; };
 export const openWorkout = (req: WorkoutRequest) => { ui.workout = req; };
 /** Photo recognition can be offered: the connector is on and configured, and this is not the demo account (it has no write access). The demo SITE has the mock. */
-export const visionReady = () => ui.vision?.ready === true && !viewingDemo();
+export const visionReady = (kind: 'meal' | 'recipe' = 'meal') => ui.vision?.ready === true && (ui.vision.kinds ?? ['meal', 'recipe']).includes(kind) && !viewingDemo();
 /** Asks the server whether photo recognition is ready (a failure means: not offered). */
 export async function loadVision(): Promise<void> {
   try { ui.vision = await api.visionStatus(); } catch { ui.vision = { enabled: false, configured: false, ready: false, per_hour: 0 }; }

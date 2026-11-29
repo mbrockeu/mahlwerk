@@ -157,7 +157,7 @@
   const ways = $derived([
     ...(cookidoo ? [{ key: 'cookidoo', label: t('fromCookidoo'), icon: 'pot' as const, onselect: () => (taking = true) }] : []),
     ...(webRecipes ? [{ key: 'web', label: t('fromWeb'), icon: 'bookmark' as const, onselect: () => (linking = true) }] : []),
-    ...(visionReady() ? [{ key: 'photo', label: t('fromPhoto'), icon: 'camera' as const, onselect: () => (photographing = true) }] : []),
+    ...(visionReady('recipe') ? [{ key: 'photo', label: t('fromPhoto'), icon: 'camera' as const, onselect: () => (photographing = true) }] : []),
   ]);
   void loadVision();
   const pickFood = (food: Food) => { const i = items?.find((x) => x.food.id === food.id); if (i) pick(i); };

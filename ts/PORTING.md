@@ -58,7 +58,7 @@ Security code (auth, sessions, tokens, OIDC, vault, netguard/SSRF, upload checks
 The same interface and core run in the iOS app (WKWebView), the data in SQLite on the phone. `ts/app/localHost.ts` builds the ctx
 like `server/main.ts` for one device and answers requests in-process through `core/dispatch.ts` (the router the server uses), without
 host check, CSRF and security headers; the body limit stays. Fixed off (`APP_ENV`): tokens, webhooks, Cookidoo pictures, web recipes, Yazio
-sign-in, demo account, photo recognition / label reader, demo data; the catalogue refresh loads the file the workflow
+sign-in, demo account, the server's photo recognition / label reader (the meal photo uses the device's model when the app offers it, see `deviceVision` below), demo data; the catalogue refresh loads the file the workflow
 `.github/workflows/catalog.yml` publishes (`ts/app/catalogDownload.ts`: manifest over `http`, then `download`); the Yazio file import and the
 import of an own export (`/me/import/*`, `core/dataImport.ts`) are on;
 no picture service (501 like a server without one). Auth is `single`. Cookidoo is on (shared and own account; the
@@ -94,6 +94,19 @@ vault key comes from the keychain, see `secretKey`).
   - `{op:"download", target:"catalog", url, sha256, bytes, db_bytes}` -> `{}` at once (error `busy` while one runs): loads in the
     background (https redirects followed), checks the sha256 of the .gz, unpacks, `PRAGMA quick_check`, swaps the catalogue file
     atomically and reopens it read-only. `{op:"downloadStatus"}` -> `{state:"idle"|"running"|"done"|"failed", bytes, total, error}`.
+  - `{op:"capabilities"}` -> `{deviceVision:{meal,recipe,label}, ios, foundationModels, modelVision, modelGuidedGeneration, privateCloud,
+    textRecognition}` (booleans/strings). The page asks ONCE at the start (`app/deviceVision.ts`) and caches it; an error (older app without
+    the op) counts as "nothing". Photo recognition is offered in the app only where `deviceVision.meal` is true (recipe/label: not wired up yet).
+  - `{op:"deviceVision", kind:"meal", jpeg, jpegB64, lang:"de"|"en"}` -> `{text}` or `{unavailable:true, reason}`. `jpeg` and `jpegB64` are
+    the SAME standard Base64 of one JPEG (shrunk by the page, at most 8 MB); the native side may read either. `text` is the raw answer of the
+    Apple model as JSON text. It is NOT trusted: the page reads it exactly like the answer of the server's image model (`core/vision.ts`
+    `parseMeal`: JSON only, also inside a ``` block or a bare list; only the known fields; names cleaned and cut to 120 characters; numbers
+    limited to their range; at most 30 items; anything unusable -> "no usable answer" in the page, a rejection or `unavailable` -> the same
+    message, the reason text never reaches the page). Nothing is booked: the page shows the result as a suggestion to review and confirm.
+    Expected JSON for `kind:"meal"` (the same as the server's prompt asks for; `lang` = language of the names; null for a number it cannot tell):
+    `{"items": [{"name": string, "grams": number, "kcal": number, "protein_g": number, "fat_g": number, "carbs_g": number, "confidence": number between 0 and 1}], "note": string or null}`
+    At most 30 items; an empty list if there is no food in the photo; amounts and nutrition values are for the amount in the photo (estimates).
+    The prompt itself is the native side's choice; the server's is `prompt('meal', lang)` in `core/vision.ts` and can be copied.
   - The other way round (native -> core): `await window.mahlwerkHost.request({method, path, query, body})` -> `{status, body}`, set
     once the page has opened the database (`localHost.ts` `hostRequest`). `path` starts with `/api/`, `query` an object, `body` JSON
     text, an object or null; the answer's `body` is JSON text or null. For the Health sync, the history, summary/today and the
