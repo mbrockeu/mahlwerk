@@ -166,5 +166,5 @@
   /* Back and Next stay together; when the bubble is too narrow for all three, Skip keeps the first line and the pair moves below it, to the right */
   .acts { flex-wrap: wrap; row-gap: 6px; }
   .pair { display: flex; gap: 8px; margin-left: auto; }
-  @media (max-width: 400px) { .acts, .pair { column-gap: 4px; } .acts .btn { padding: 0 13px; } .acts .quiet-btn { padding: 0 6px; margin-left: -6px; } }
+  @media (max-width: 400px) { .acts, .pair { column-gap: 6px; } .acts .btn { min-height: 40px; padding: 0 12px; font-size: 14px; } .acts .quiet-btn { padding: 0 6px; margin-left: -6px; } }
 </style>
