@@ -1,6 +1,6 @@
 // API client. All paths are relative (`api/v1/...`) so the app works below any path prefix.
 import type {
-  Account, Combo, GoalSetting, FoodPiece, ActivityDayOut, CookidooAccount, CookidooBulkPreview, CookidooBulkRun, CookidooBulkScope, CookidooPicturePreview, RecipeGroup, CookidooScope, YazioPreview, YazioRun, YazioState, AccessToken, AuthStatus, AccessTokenCreated, AdminOverview, AdminUser, DemoAccountState, Badges, CatalogItem, Connector, CookidooCollection, CookidooPlanDay, CookidooPreview, RefreshState, TokenScope, Webhook, WebhookCreated, WebhookDelivery, WebhookIn, FoodDetail, FoodList, FoodSort, Granularity, NutrientCurve, DemoResult, Day, Entry, Fast, Fasting, Food, FoodIn, Goal, GoalChange, HistoryDay, ImportBatch, ImportInfo, ImportMode, ImportPreview, ImportRemoved, ImportResult, Insights, LabelScan, Me, Meal, NutrientInfo, RecentFood, Recipe, RecipeIn, Review, Settings, SettingsPatch, SuggestFocus, Suggestions, Template, WebPreview, WebPreviewIn, WeightPoint, Workout, WorkoutIn, VisionMeal, VisionRecipe, VisionState, IngredientMatches,
+  Account, Combo, GoalSetting, FoodPiece, ActivityDayOut, CookidooAccount, CookidooBulkPreview, CookidooBulkRun, CookidooBulkScope, CookidooPicturePreview, RecipeGroup, CookidooScope, YazioPreview, YazioRun, YazioSelect, YazioState, AccessToken, AuthStatus, AccessTokenCreated, AdminOverview, AdminUser, DemoAccountState, Badges, CatalogItem, Connector, CookidooCollection, CookidooPlanDay, CookidooPreview, RefreshState, TokenScope, Webhook, WebhookCreated, WebhookDelivery, WebhookIn, FoodDetail, FoodList, FoodSort, Granularity, NutrientCurve, DemoResult, Day, Entry, Fast, Fasting, Food, FoodIn, Goal, GoalChange, HistoryDay, ImportBatch, ImportInfo, ImportMode, ImportPreview, ImportRemoved, ImportResult, Insights, LabelScan, Me, Meal, NutrientInfo, RecentFood, Recipe, RecipeIn, Review, Settings, SettingsPatch, SuggestFocus, Suggestions, Template, WebPreview, WebPreviewIn, WeightPoint, Workout, WorkoutIn, VisionMeal, VisionRecipe, VisionState, IngredientMatches,
 } from './types';
 import { apiFetch } from './local';
 
@@ -243,10 +243,10 @@ export const api = {
   yazioUpload: (name: string, file: Blob) => request<NonNullable<YazioState['stage']>>('PUT', `me/yazio/files/${name}`, undefined, file),
   yazioPreview: (all_products = false) => request<YazioPreview>('POST', 'me/yazio/preview', { all_products }),
   /** `expect_removed`: required for a refresh, the removals of the preview that is shown. */
-  yazioConfirm: (token: string, all_products = false, expect_removed?: { entries: number; workouts: number }) => request<YazioPreview>('POST', 'me/yazio/confirm', { token, all_products, ...(expect_removed ? { expect_removed } : {}) }),
+  yazioConfirm: (token: string, all_products = false, expect_removed?: { entries: number; workouts: number }, select?: YazioSelect) => request<YazioPreview>('POST', 'me/yazio/confirm', { token, all_products, ...(expect_removed ? { expect_removed } : {}), ...(select ? { select } : {}) }),
   yazioDiscard: () => request<void>('DELETE', 'me/yazio'),
   /** Exactly one of `months` (the whole period, once) or `days` (a refresh of the last 1 to 31 days). */
-  yazioLogin: (body: { email: string; password: string; months: number } | { email: string; password: string; days: number }) => request<YazioRun>('POST', 'me/yazio/login', body),
+  yazioLogin: (body: ({ email: string; password: string; months: number } | { email: string; password: string; days: number }) & { weights?: boolean }) => request<YazioRun>('POST', 'me/yazio/login', body),
 
   enterDemoView: () => request<DemoAccountState>('POST', 'me/demo-view/enter'),
   leaveDemoView: () => request<void>('POST', 'me/demo-view/leave'),

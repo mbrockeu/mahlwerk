@@ -1119,7 +1119,7 @@ function ckView(scope: 'shared' | 'own', admin: boolean) {
 }
 type YzStage = { token: string; source: 'upload' | 'login'; files: Record<string, number>; refresh?: { first_day: string; last_day: string } };
 let yzStage: YzStage | null = null;
-let yzRun: { startedAt: number; months: number; days: number | null; failAfter: number | null; cancelled: boolean } | null = null;
+let yzRun: { startedAt: number; months: number; days: number | null; weights: boolean; failAfter: number | null; cancelled: boolean } | null = null;
 let yzTokenSeq = 1;
 const YZ_PHASES = ['discover', 'days', 'products', 'weights'] as const;
 function yzRunView() {
@@ -1131,7 +1131,7 @@ function yzRunView() {
   if (elapsed >= total) {
     if (!yzStage) {
       const last = new Date(), first = new Date(Date.now() - ((yzRun.days ?? 1) - 1) * 86400000);
-      yzStage = { token: `t${yzTokenSeq++}`, source: 'login', files: { 'days.json': 4_812_330, 'products.json': 1_204_118, 'weight.json': 6_120 },
+      yzStage = { token: `t${yzTokenSeq++}`, source: 'login', files: { 'days.json': 4_812_330, 'products.json': 1_204_118, 'weight.json': yzRun.weights ? 6_120 : 2 },
         ...(yzRun.days ? { refresh: { first_day: first.toISOString().slice(0, 10), last_day: last.toISOString().slice(0, 10) } } : {}) };
     }
     return { state: 'done', phase: 'done', done: 1, total: 1, requests: 1234, error: null, error_kind: null };
@@ -1143,6 +1143,11 @@ function yzRunView() {
   return { state: 'running', phase, done: Math.round(within * sizes[phase]), total: sizes[phase], requests: Math.round(f * 1234), error: null, error_kind: null };
 }
 function yzPreviewData(): Record<string, unknown> {
+  const data = yzPreviewBase();
+  if ((yzStage!.files['weight.json'] ?? 1) <= 2) Object.assign(data, { weights: 0, weights_kept: 0, weights_updated: 0 }); // a sign-in without weights: nothing to include
+  return data;
+}
+function yzPreviewBase(): Record<string, unknown> {
   const refresh = yzStage!.refresh;
   const none = { refresh: null, entries_updated: 0, entries_removed: 0, workouts_updated: 0, workouts_removed: 0, weights_updated: 0, water_updated: 0, activity_updated: 0 };
   if (refresh) {
@@ -1159,6 +1164,18 @@ function yzPreviewData(): Record<string, unknown> {
     weights: 180, weights_kept: 12, water: 390, water_kept: 0, activity_days: 220, activity_kept: 0, workouts: 64, workouts_already: 0, goal_set: true,
     already_imported: 0, skipped: [{ reason: 'product not in products.json', count: 7 }, { reason: 'entry with an invalid amount', count: 2 }],
     notes: [], unknown_keys: 3, dropped_values: 5, missing_files: [], batch_id: null, dry_run: true,
+  };
+}
+/** What a confirm with a choice would report: the parts that are switched off count 0 (the real server does not write or touch them). */
+function yzSelected(data: Record<string, unknown>, select: Partial<Record<string, boolean>> | undefined): Record<string, unknown> {
+  if (!select) return data;
+  const zero = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, 0]));
+  return {
+    ...data,
+    ...(select.meals === false ? { ...zero(['entries_total', 'foods_created', 'entries_updated', 'entries_removed']), entries: { product: 0, recipe: 0, quick: 0 } } : {}),
+    ...(select.weight === false ? zero(['weights', 'weights_updated']) : {}), ...(select.water === false ? zero(['water', 'water_updated']) : {}),
+    ...(select.activity === false ? zero(['activity_days', 'activity_updated']) : {}),
+    ...(select.workouts === false ? zero(['workouts', 'workouts_updated', 'workouts_removed']) : {}), ...(select.goal === false ? { goal_set: false } : {}),
   };
 }
 function mockConnections(method: string, p: string, body: unknown, raw?: Blob): unknown {
@@ -1208,19 +1225,20 @@ function mockConnections(method: string, p: string, body: unknown, raw?: Blob): 
     if ((body as { token: string }).token !== yzStage.token) throw new ApiError(409, 'the files changed since the preview: look at the preview again');
     const id = Math.max(0, ...importBatches.map((b) => b.id)) + 1;
     if (yzStage.refresh && !(body as { expect_removed?: unknown }).expect_removed) throw new ApiError(422, 'a refresh needs expect_removed (entries and workouts) from the preview');
-    if (yzStage.refresh) { const refreshed = { ...yzPreviewData(), batch_id: null, dry_run: false }; yzStage = null; return refreshed; } // a refresh with nothing new leaves no batch
+    const select = (body as { select?: Partial<Record<string, boolean>> }).select;
+    if (yzStage.refresh) { const refreshed = { ...yzSelected(yzPreviewData(), select), batch_id: null, dry_run: false }; yzStage = null; return refreshed; } // a refresh with nothing new leaves no batch
     importBatches.unshift({ id, kind: 'yazio', created_at: Math.floor(Date.now() / 1000), counts: { days: 412, entries: 3640, product_entries: 3100, recipe_entries: 340, quick_entries: 200, foods: 520, weights: 180, water: 390, goal_set: true, activity_days: 220, workouts: 64 } });
-    const done = { ...yzPreviewData(), batch_id: id, dry_run: false };
+    const done = { ...yzSelected(yzPreviewData(), select), batch_id: id, dry_run: false };
     yzStage = null;
     return done;
   }
   if (p === 'me/yazio/login' && method === 'POST') {
-    const b = body as { email: string; password: string; months?: number; days?: number };
+    const b = body as { email: string; password: string; months?: number; days?: number; weights?: boolean };
     if (!b.email?.trim() || !b.password) throw new ApiError(422, 'e-mail address and password are required');
     if (b.months != null && b.days != null) throw new ApiError(422, 'choose either months (the whole period) or days (a refresh of the last days), not both');
     if (yzRun && yzRunView()?.state === 'running') throw new ApiError(409, 'a fetch of yours is already running');
     yzStage = null;
-    yzRun = { startedAt: Date.now(), months: b.months ?? 12, days: b.days ?? null, failAfter: /wrong/i.test(b.password) ? 900 : null, cancelled: false };
+    yzRun = { startedAt: Date.now(), months: b.months ?? 12, days: b.days ?? null, weights: b.weights !== false, failAfter: /wrong/i.test(b.password) ? 900 : null, cancelled: false };
     return yzRunView();
   }
   return NOT_MINE;

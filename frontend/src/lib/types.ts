@@ -948,6 +948,9 @@ export interface YazioState {
   login: { enabled: boolean; available: boolean; run: YazioRun | null; max_months: number; default_months: number };
   max_file_bytes: number;
 }
+/** The parts of a Yazio import that can be switched off in the preview; a part that is left out counts as on. */
+export type YazioArea = 'meals' | 'weight' | 'water' | 'activity' | 'workouts' | 'goal';
+export type YazioSelect = Record<YazioArea, boolean>;
 export interface YazioPreview {
   token: string;
   days: number;

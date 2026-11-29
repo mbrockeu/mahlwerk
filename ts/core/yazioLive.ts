@@ -163,13 +163,13 @@ export class Fetcher {
   }
 
   /** Sign in once, fetch the period, return `{"days.json": ..., "products.json": ..., "weight.json": ...}`. */
-  async run(credentials: Credentials, months: number, progress: Progress, days: number | null = null): Promise<Record<string, any>> {
+  async run(credentials: Credentials, months: number, progress: Progress, days: number | null = null, weights = true): Promise<Record<string, any>> {
     months = Math.max(1, Math.min(MAX_MONTHS, months));
     this.deadline = this.clock() + MAX_SECONDS;
     let token = await this.login(progress, credentials);
     try {
-      if (days !== null) return await this.fetchRefresh(progress, token, Math.max(1, Math.min(MAX_REFRESH_DAYS, days)));
-      return await this.fetchAll(progress, token, months);
+      if (days !== null) return await this.fetchRefresh(progress, token, Math.max(1, Math.min(MAX_REFRESH_DAYS, days)), weights);
+      return await this.fetchAll(progress, token, months, weights);
     } finally { token = ''; }
   }
 
@@ -205,7 +205,7 @@ export class Fetcher {
     return results;
   }
 
-  private async fetchAll(progress: Progress, token: string, months: number): Promise<Record<string, any>> {
+  private async fetchAll(progress: Progress, token: string, months: number, withWeights = true): Promise<Record<string, any>> {
     const get = (path: string, params?: Record<string, string>) => this.send(progress, 'GET', path, { token, params });
     // 1. which days have entries: one request per month
     progress.phase = 'discover'; progress.done = 0; progress.total = months;
@@ -248,9 +248,12 @@ export class Fetcher {
 
     // 4. the weight: the last value at or before each logged day
     const dayList = Object.keys(dayMap);
-    progress.phase = 'weights'; progress.done = 0; progress.total = dayList.length;
-    const answers = await this.many(progress, dayList, (day) => get('/user/bodyvalues/weight/last', { date: day }));
-    const weights = weightsOf(dayList, answers);
+    let weights: Record<string, number> = {};
+    if (withWeights) { // switched off by the person: no requests, an empty weight file
+      progress.phase = 'weights'; progress.done = 0; progress.total = dayList.length;
+      const answers = await this.many(progress, dayList, (day) => get('/user/bodyvalues/weight/last', { date: day }));
+      weights = weightsOf(dayList, answers);
+    }
     progress.phase = 'done';
     return { 'days.json': dayMap, 'products.json': catalog, 'weight.json': weights };
   }
@@ -274,7 +277,7 @@ export class Fetcher {
   /** Refresh mode (see yazio_live.py `_fetch_refresh`): EVERY day of the last `days` days ending today is asked for directly, so that an
    * empty day is a real answer; a day whose consumed items or exercises do not come back as an object with ALL their lists (404, no content, a missing list),
    * or any failed request, ends the whole run (no partial refresh). `no_data` is not an error here. */
-  private async fetchRefresh(progress: Progress, token: string, days: number): Promise<Record<string, any>> {
+  private async fetchRefresh(progress: Progress, token: string, days: number, withWeights = true): Promise<Record<string, any>> {
     const get = (path: string, params?: Record<string, string>) => this.send(progress, 'GET', path, { token, params });
     const today = this.today();
     const base = Date.UTC(Number(today.iso.slice(0, 4)), Number(today.iso.slice(5, 7)) - 1, Number(today.iso.slice(8, 10)));
@@ -303,11 +306,13 @@ export class Fetcher {
 
     // the weight: the last value at or before each day; the day before the period is asked too, so that the first day does not take over
     // an older measurement, and only values of the period itself are kept
-    const asked = [dayBack(days), ...dayList];
-    progress.phase = 'weights'; progress.done = 0; progress.total = asked.length;
-    const answers = await this.many(progress, asked, (day) => get('/user/bodyvalues/weight/last', { date: day }));
     const weights = nullMap();
-    for (const [day, kg] of Object.entries(weightsOf(asked, answers))) if (day >= dayList[0]! && day <= dayList[dayList.length - 1]!) weights[day] = kg;
+    if (withWeights) { // switched off by the person: no requests, an empty weight file (which changes nothing in a refresh: weights are never deleted)
+      const asked = [dayBack(days), ...dayList];
+      progress.phase = 'weights'; progress.done = 0; progress.total = asked.length;
+      const answers = await this.many(progress, asked, (day) => get('/user/bodyvalues/weight/last', { date: day }));
+      for (const [day, kg] of Object.entries(weightsOf(asked, answers))) if (day >= dayList[0]! && day <= dayList[dayList.length - 1]!) weights[day] = kg;
+    }
     progress.phase = 'done';
     return { 'days.json': dayMap, 'products.json': catalog, 'weight.json': weights, 'refresh.json': { first_day: dayList[0], last_day: dayList[dayList.length - 1] } };
   }
@@ -374,7 +379,7 @@ export class Runs {
     for (const [uid, times] of this.attempts) if (!times.length || now - times[times.length - 1]! > ATTEMPTS[1]) this.attempts.delete(uid);
   }
 
-  start(userId: number, credentials: Credentials, months: number, days: number | null = null): Run {
+  start(userId: number, credentials: Credentials, months: number, days: number | null = null, weights = true): Run {
     const identity = appIdentity(this.ctx.env);
     if (identity === null) throw new LiveError('unexpected');
     const now = this.clock();
@@ -393,13 +398,13 @@ export class Runs {
     const run = { user_id: userId, progress: newProgress(), state: 'running', error: null, started: now, finished: null } as Run;
     this.runs.set(userId, run);
     const fetcher = new Fetcher(outgoing(this.ctx), identity, { sleep: this.sleep, today: this.today });
-    run.done = this.work(run, fetcher, credentials, months, days);
+    run.done = this.work(run, fetcher, credentials, months, days, weights);
     return run;
   }
 
-  private async work(run: Run, fetcher: Fetcher, credentials: Credentials, months: number, days: number | null): Promise<void> {
+  private async work(run: Run, fetcher: Fetcher, credentials: Credentials, months: number, days: number | null, weights = true): Promise<void> {
     try {
-      const files = await fetcher.run(credentials, months, run.progress, days);
+      const files = await fetcher.run(credentials, months, run.progress, days, weights);
       if (run.progress.cancelled) throw new LiveError('cancelled');
       await this.deliver(run.user_id, files);
       run.state = 'done';

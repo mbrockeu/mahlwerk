@@ -9,7 +9,7 @@ import { featureOn } from '../features.ts';
 import { HttpError, parse, route, type Ctx, type Req, type Route } from '../http.ts';
 import { nullish, pyBool, pyInt, pyStr } from '../models/common.ts';
 import { pyLen, pyStrip } from '../text.ts';
-import { FILES, YazioError, runImportFrom, type Summary } from '../yazio.ts';
+import { AREAS, FILES, YazioError, runImportFrom, type Selection, type Summary } from '../yazio.ts';
 import { RefreshChanged } from '../store/imports.ts';
 import { Credentials, DEFAULT_MONTHS, LiveError, MAX_MONTHS, MAX_REFRESH_DAYS, Refused, Runs, appIdentity, runView } from '../yazioLive.ts';
 import { MAX_FILE, StageError, Staging, UPLOAD_NAMES, decodeUpload, stageView } from '../yazioStage.ts';
@@ -71,16 +71,19 @@ function previewOf(summary: Summary, token: string) {
 const stageHttp = (e: StageError) => new HttpError(({ too_large: 413, busy: 503 } as Record<string, number>)[e.code] ?? 422, e.text);
 const busy = (text: string, seconds = 3) => new HttpError(429, text, { 'retry-after': String(seconds) });
 
-const confirmIn = z.object({ token: pyStr(0, 64), all_products: pyBool().default(false), expect_removed: nullish(z.object({ entries: pyInt().refine((n) => n >= 0), workouts: pyInt().refine((n) => n >= 0) })) });
-const previewIn = z.object({ all_products: pyBool().default(false) });
+// Which areas to import: meals, weight, water, activity, workouts, goal. A key left out counts as on, no `select` at all as everything.
+const selectIn = nullish(z.object(Object.fromEntries(AREAS.map((a) => [a, nullish(pyBool())]))));
+const confirmIn = z.object({ token: pyStr(0, 64), all_products: pyBool().default(false), expect_removed: nullish(z.object({ entries: pyInt().refine((n) => n >= 0), workouts: pyInt().refine((n) => n >= 0) })), select: selectIn });
+const previewIn = z.object({ all_products: pyBool().default(false), select: selectIn });
+const selectionOf = (value: Record<string, boolean | null> | null): Selection | null => value && Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null));
 // No limits declared on purpose: a validation error must never echo the password; the handler checks.
-const loginIn = z.object({ email: z.string().default(''), password: z.string().default(''), months: nullish(pyInt()), days: nullish(pyInt()) });
+const loginIn = z.object({ email: z.string().default(''), password: z.string().default(''), months: nullish(pyInt()), days: nullish(pyInt()), weights: nullish(pyBool()) });
 
 /** The stored files as the parsed JSON objects of the exporter (null for a file that is not there). */
 const loaded = (files: Record<string, Uint8Array>) =>
   Object.fromEntries(FILES.map((name) => [name, Object.hasOwn(files, name) ? JSON.parse(new TextDecoder().decode(files[name])) : null]));
 
-async function importStaged(req: Req, allProducts: boolean, dryRun: boolean, token: string | null, expectRemoved: { entries: number; workouts: number } | null = null): Promise<[Summary, string]> {
+async function importStaged(req: Req, allProducts: boolean, dryRun: boolean, token: string | null, expectRemoved: { entries: number; workouts: number } | null = null, select: Selection | null = null): Promise<[Summary, string]> {
   const { ctx } = req;
   const user = req.user!;
   const { stage: staging } = yazioOf(ctx);
@@ -99,7 +102,7 @@ async function importStaged(req: Req, allProducts: boolean, dryRun: boolean, tok
   }
   try {
     try {
-      return [await runImportFrom(ctx.db, user.id, loaded(stage.files), allProducts, dryRun, 'the uploaded files', stage.refresh, expectRemoved ? [expectRemoved.entries, expectRemoved.workouts] : null), stage.token];
+      return [await runImportFrom(ctx.db, user.id, loaded(stage.files), allProducts, dryRun, 'the uploaded files', stage.refresh, expectRemoved ? [expectRemoved.entries, expectRemoved.workouts] : null, select), stage.token];
     } catch (e) {
       if (e instanceof RefreshChanged) throw new HttpError(409, 'the data changed since the preview, look at the preview again');
       if (e instanceof YazioError) throw new HttpError(422, e.message);
@@ -167,7 +170,7 @@ export const routes: Route[] = [
   route('POST', `${URL}/preview`, async (req) => {
     await sessionUser(req);
     const body = parse(previewIn, req.body === undefined || req.body === null ? {} : req.body);
-    const [summary, token] = await importStaged(req, body.all_products, true, null);
+    const [summary, token] = await importStaged(req, body.all_products, true, null, null, selectionOf(body.select));
     return previewOf(summary, token);
   }),
 
@@ -175,7 +178,7 @@ export const routes: Route[] = [
   route('POST', `${URL}/confirm`, async (req) => {
     const user = await sessionUser(req);
     const body = parse(confirmIn, req.body);
-    const [summary, token] = await importStaged(req, body.all_products, false, body.token, body.expect_removed);
+    const [summary, token] = await importStaged(req, body.all_products, false, body.token, body.expect_removed, selectionOf(body.select));
     yazioOf(req.ctx).stage.clear(user.id, token); // only what was imported, not a newer upload
     return previewOf(summary, token);
   }),
@@ -197,7 +200,7 @@ export const routes: Route[] = [
     if (!(months >= 1 && months <= MAX_MONTHS)) throw new HttpError(422, `the period is 1 to ${MAX_MONTHS} months`);
     if (body.days !== null && !(body.days >= 1 && body.days <= MAX_REFRESH_DAYS)) throw new HttpError(422, `the refresh period is 1 to ${MAX_REFRESH_DAYS} days`);
     try {
-      const run = yazioOf(ctx).runs.start(user.id, new Credentials(email, password), months, body.days);
+      const run = yazioOf(ctx).runs.start(user.id, new Credentials(email, password), months, body.days, body.weights !== false);
       // what waits is replaced when the run delivers; clearing here would race with a fast run
       return runView(run);
     } catch (e) {

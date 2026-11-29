@@ -36,6 +36,8 @@ export interface Plan {
   foods: Map<string, PlanFood>; entries: PlanEntry[]; weights: { day: string; kg: number }[]; water: { day: string; ml: number }[];
   all_products: boolean; goal: PlanGoal | null; activity: { day: string; steps: number | null; active_kcal: number | null; distance_m: number | null }[];
   workouts: PlanWorkout[];
+  /** Deselected areas (see yazio.ts `Selection`): in a refresh their rows are neither compared nor removed. */
+  skip_meals?: boolean; skip_workouts?: boolean;
 }
 
 /** Only used to roll a dry run back: thrown inside the transaction, caught right outside. */
@@ -89,7 +91,7 @@ async function writePlan(con: Db, userId: number, plan: Plan, now: number, expec
   const taken = new Set((await con.all('SELECT external_id FROM diary_entry WHERE user_id = ? AND external_id IS NOT NULL', [userId])).map((r) => r.external_id as string));
   // refresh: the Yazio rows of the period, by external id (rows outside it, manual, Health and changed ones are not in here)
   const scope = new Map<string, Row>();
-  if (refresh) {
+  if (refresh && !plan.skip_meals) {
     for (const r of await con.all('SELECT id, external_id, day, meal, amount, unit, name, brand, per_100, extra FROM diary_entry '
       + `WHERE user_id = ? AND external_id IS NOT NULL AND day BETWEEN ? AND ? AND import_id IN ${yazioBatch}`, [userId, firstDay, lastDay, userId])) scope.set(r.external_id as string, r);
   }
@@ -110,7 +112,7 @@ async function writePlan(con: Db, userId: number, plan: Plan, now: number, expec
   }
   const gone = refresh ? [...scope].filter(([ext]) => !plan.seen_entries!.has(ext)).map(([, r]) => r.id as number) : [];
   if (refresh && expectRemoved) {
-    const live = await con.all("SELECT external_id FROM workout WHERE user_id = ? AND external_id IS NOT NULL AND source = 'yazio' AND day BETWEEN ? AND ? "
+    const live = plan.skip_workouts ? [] : await con.all("SELECT external_id FROM workout WHERE user_id = ? AND external_id IS NOT NULL AND source = 'yazio' AND day BETWEEN ? AND ? "
       + `AND import_id IN ${yazioBatch}`, [userId, firstDay, lastDay, userId]);
     if (gone.length !== expectRemoved[0] || live.filter((r) => !plan.seen_workouts!.has(r.external_id as string)).length !== expectRemoved[1]) throw new RefreshChanged(); // the transaction rolls back
   }
@@ -175,7 +177,7 @@ async function writePlan(con: Db, userId: number, plan: Plan, now: number, expec
   }
   const known = new Set((await con.all('SELECT external_id FROM workout WHERE user_id = ? AND external_id IS NOT NULL', [userId])).map((r) => r.external_id as string));
   const workoutScope = new Map<string, Row>();
-  if (refresh) {
+  if (refresh && !plan.skip_workouts) {
     for (const r of await con.all('SELECT id, external_id, day, started_at, kind, name, minutes, kcal, distance_m, steps, note FROM workout '
       + `WHERE user_id = ? AND external_id IS NOT NULL AND source = 'yazio' AND day BETWEEN ? AND ? AND import_id IN ${yazioBatch}`, [userId, firstDay, lastDay, userId])) workoutScope.set(r.external_id as string, r);
   }

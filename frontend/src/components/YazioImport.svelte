@@ -7,7 +7,7 @@
   import { exportName, packFile } from '../lib/gzip';
   import { fmt, t } from '../lib/i18n';
   import { localApi } from '../lib/local';
-  import type { YazioPreview, YazioRun, YazioState } from '../lib/types';
+  import type { YazioArea, YazioPreview, YazioRun, YazioSelect, YazioState } from '../lib/types';
   import PasswordField from './PasswordField.svelte';
 
   let { onimported }: { onimported: () => void } = $props();
@@ -29,6 +29,11 @@
   let mode = $state<'full' | 'refresh'>('full');
   let days = $state(7);
   let formBad = $state(false);
+  let loadWeights = $state(true);
+  // which parts of the preview are imported; everything unless switched off, and back to everything with every new preview
+  const ALL: YazioSelect = { meals: true, weight: true, water: true, activity: true, workouts: true, goal: true };
+  let sel = $state<YazioSelect>({ ...ALL });
+  const resetSel = () => { sel = { ...ALL }; };
   let starting = $state(false);
   let poll = 0;
   let fileInput: HTMLInputElement | undefined = $state();
@@ -69,6 +74,7 @@
     if (!files || files.length === 0) return;
     error = '';
     done = null;
+    resetSel();
     const chosen = [...files].map((file) => ({ file, name: exportName(file.name) }));
     const bad = chosen.find((c) => !c.name);
     if (bad) { error = t('yzBadFile', { name: bad.file.name }); if (fileInput) fileInput.value = ''; return; }
@@ -97,7 +103,8 @@
     step = 'importing';
     error = '';
     try {
-      done = await api.yazioConfirm(preview.token, allProducts, preview.refresh ? { entries: preview.entries_removed, workouts: preview.workouts_removed } : undefined);
+      // the shown numbers (`pv`) already follow the choice: a part that is switched off has no removals to confirm
+      done = await api.yazioConfirm(preview.token, allProducts, pv?.refresh ? { entries: pv.entries_removed, workouts: pv.workouts_removed } : undefined, { ...sel });
       preview = null;
       await refresh();
       onimported();
@@ -114,6 +121,7 @@
     try { await api.yazioDiscard(); } catch { /* it expires by itself */ }
     preview = null;
     error = '';
+    resetSel();
     await refresh();
   }
 
@@ -143,8 +151,9 @@
     error = '';
     done = null;
     preview = null;
+    resetSel();
     starting = true;
-    const sent = mode === 'refresh' ? { email: email.trim(), password, days } : { email: email.trim(), password, months };
+    const sent = { ...(mode === 'refresh' ? { email: email.trim(), password, days } : { email: email.trim(), password, months }), weights: loadWeights };
     password = ''; // gone from this page at once; the server uses it for one request
     try {
       await api.yazioLogin(sent);
@@ -157,10 +166,33 @@
       starting = false;
     }
   }
+  // The preview as it counts with the choice: what is switched off counts 0 (the server does not write it, and in a refresh does not touch it).
+  const pv = $derived<YazioPreview | null>(preview ? {
+    ...preview,
+    entries_total: sel.meals ? preview.entries_total : 0, foods_created: sel.meals ? preview.foods_created : 0,
+    entries_updated: sel.meals ? preview.entries_updated : 0, entries_removed: sel.meals ? preview.entries_removed : 0,
+    weights: sel.weight ? preview.weights : 0, weights_updated: sel.weight ? preview.weights_updated : 0,
+    water: sel.water ? preview.water : 0, water_updated: sel.water ? preview.water_updated : 0,
+    activity_days: sel.activity ? preview.activity_days : 0, activity_updated: sel.activity ? preview.activity_updated : 0,
+    workouts: sel.workouts ? preview.workouts : 0, workouts_updated: sel.workouts ? preview.workouts_updated : 0, workouts_removed: sel.workouts ? preview.workouts_removed : 0,
+    goal_set: sel.goal && preview.goal_set,
+  } : null);
+  // a part with nothing in it cannot be switched on (a sign-in without weights: weight is off and 0)
+  const has = (p: YazioPreview, area: YazioArea) => area === 'weight' ? p.weights + p.weights_kept + p.weights_updated > 0
+    : area === 'water' ? p.water + p.water_kept + p.water_updated > 0
+      : area === 'activity' ? p.activity_days + p.activity_kept + p.activity_updated > 0
+        : area === 'workouts' ? p.workouts + p.workouts_already + p.workouts_updated + p.workouts_removed > 0 : true;
+  const on = (p: YazioPreview, area: YazioArea) => sel[area] && has(p, area);
   const changes = (p: YazioPreview) => p.entries_total + p.foods_created + p.weights + p.water + p.activity_days + p.workouts
     + p.entries_updated + p.entries_removed + p.workouts_updated + p.workouts_removed + p.weights_updated + p.water_updated + p.activity_updated;
   const runError = $derived(run?.state === 'error' ? t('yzRunFailed', { reason: run.error ?? '' }) : run?.state === 'cancelled' ? t('yzRunCancelled') : '');
 </script>
+
+{#snippet take(q: YazioPreview, area: YazioArea, what: string)}
+  <label class="check tile" title={has(q, area) ? undefined : t('yzNothingHere')}>
+    <input type="checkbox" checked={on(q, area)} disabled={busy || !has(q, area)} aria-label={t('yzTakeOf', { what })} onchange={() => (sel[area] = !sel[area])} />{t('yzTake')}
+  </label>
+{/snippet}
 
 <section class="icard yz" aria-labelledby="yz-title">
   <h3 id="yz-title" class="micro quiet">{t('yzTitle')}</h3>
@@ -179,26 +211,27 @@
     {#if step === 'previewing'}<p class="note">{t('yzPreparing')}</p>{/if}
   </div>
 
-  {#if preview}
-    {@const p = preview}
+  {#if preview && pv}
+    {@const p = pv}
+    {@const q = preview}
     <div class="pv" aria-labelledby="yz-pv">
       <h4 id="yz-pv" class="micro">{t('yzPreviewTitle')}</h4>
       <dl class="grid">
         <div class="st"><dt>{t('yzDays')}</dt><dd class="display">{fmt(p.days)}</dd></div>
-        <div class="st"><dt>{p.refresh ? t('yzRefreshNew') : t('yzEntries')}</dt><dd class="display">{fmt(p.entries_total)}</dd></div>
-        <div class="st"><dt>{t('yzFoods')}</dt><dd class="display">{fmt(p.foods_created)}</dd>{#if p.foods_reused}<small>{t('yzFoodsReused', { n: fmt(p.foods_reused) })}</small>{/if}</div>
-        <div class="st"><dt>{t('yzWeights')}</dt><dd class="display">{fmt(p.weights)}</dd>{#if p.weights_kept}<small>{t('yzKept', { n: fmt(p.weights_kept) })}</small>{/if}</div>
-        <div class="st"><dt>{t('yzWater')}</dt><dd class="display">{fmt(p.water)}</dd>{#if p.water_kept}<small>{t('yzKept', { n: fmt(p.water_kept) })}</small>{/if}</div>
-        <div class="st"><dt>{t('yzActivity')}</dt><dd class="display">{fmt(p.activity_days)}</dd>{#if p.activity_kept}<small>{t('yzKept', { n: fmt(p.activity_kept) })}</small>{/if}</div>
-        <div class="st"><dt>{t('yzWorkouts')}</dt><dd class="display">{fmt(p.workouts)}</dd></div>
+        <div class="st" class:off={!sel.meals}><dt>{p.refresh ? t('yzRefreshNew') : t('yzEntries')}</dt><dd class="display">{fmt(p.entries_total)}</dd>{@render take(q, 'meals', p.refresh ? t('yzRefreshNew') : t('yzEntries'))}</div>
+        <div class="st" class:off={!sel.meals}><dt>{t('yzFoods')}</dt><dd class="display">{fmt(p.foods_created)}</dd>{#if p.foods_reused && sel.meals}<small>{t('yzFoodsReused', { n: fmt(p.foods_reused) })}</small>{/if}</div>
+        <div class="st" class:off={!on(q, 'weight')}><dt>{t('yzWeights')}</dt><dd class="display">{fmt(p.weights)}</dd>{#if p.weights_kept && sel.weight}<small>{t('yzKept', { n: fmt(p.weights_kept) })}</small>{/if}{@render take(q, 'weight', t('yzWeights'))}</div>
+        <div class="st" class:off={!on(q, 'water')}><dt>{t('yzWater')}</dt><dd class="display">{fmt(p.water)}</dd>{#if p.water_kept && sel.water}<small>{t('yzKept', { n: fmt(p.water_kept) })}</small>{/if}{@render take(q, 'water', t('yzWater'))}</div>
+        <div class="st" class:off={!on(q, 'activity')}><dt>{t('yzActivity')}</dt><dd class="display">{fmt(p.activity_days)}</dd>{#if p.activity_kept && sel.activity}<small>{t('yzKept', { n: fmt(p.activity_kept) })}</small>{/if}{@render take(q, 'activity', t('yzActivity'))}</div>
+        <div class="st" class:off={!on(q, 'workouts')}><dt>{t('yzWorkouts')}</dt><dd class="display">{fmt(p.workouts)}</dd>{@render take(q, 'workouts', t('yzWorkouts'))}</div>
       </dl>
       {#if p.entries_total > 0}<p class="note mono">{t('yzEntriesSplit', { p: fmt(p.entries.product), r: fmt(p.entries.recipe), q: fmt(p.entries.quick) })}</p>{/if}
-      {#if p.already_imported}<p class="note">{t('yzAlready', { n: fmt(p.already_imported) })}</p>{/if}
+      {#if p.already_imported && sel.meals}<p class="note">{t('yzAlready', { n: fmt(p.already_imported) })}</p>{/if}
       {#if p.refresh}
         <p class="note">{t('yzRefreshPeriod', { from: p.refresh.first_day, to: p.refresh.last_day, entries: fmt(p.refresh.entries_seen) })}</p>
         <dl class="grid">
-          <div class="st"><dt>{t('yzRefreshChanged')}</dt><dd class="display">{fmt(p.entries_updated)}</dd></div>
-          <div class="st"><dt>{t('yzRefreshRemoved')}</dt><dd class="display">{fmt(p.entries_removed)}</dd></div>
+          <div class="st" class:off={!sel.meals}><dt>{t('yzRefreshChanged')}</dt><dd class="display">{fmt(p.entries_updated)}</dd></div>
+          <div class="st" class:off={!sel.meals}><dt>{t('yzRefreshRemoved')}</dt><dd class="display">{fmt(p.entries_removed)}</dd></div>
         </dl>
         <p class="note mono">{t('yzRefreshWorkouts', { n: fmt(p.workouts), c: fmt(p.workouts_updated), r: fmt(p.workouts_removed) })}</p>
         {#if p.weights_updated + p.water_updated + p.activity_updated > 0}<p class="note mono">{t('yzRefreshValues', { n: fmt(p.weights_updated + p.water_updated + p.activity_updated) })}</p>{/if}
@@ -206,7 +239,12 @@
         {#if p.refresh.workouts_seen === 0 && p.workouts_removed > 0}<p class="note warnbox" role="alert">{t('yzRefreshEmptyWorkouts', { n: fmt(p.workouts_removed) })}</p>{/if}
         <p class="note">{t('yzRefreshUndo')}</p>
       {/if}
-      <p class="note">{p.goal_set ? t('yzGoalSet') : t('yzGoalKept')}</p>
+      {#if q.goal_set}
+        <label class="check"><input type="checkbox" checked={sel.goal} disabled={busy} onchange={() => (sel.goal = !sel.goal)} />{sel.goal ? t('yzGoalTake') : t('yzGoalOff')}</label>
+      {:else}
+        <p class="note">{t('yzGoalKept')}</p>
+      {/if}
+      {#if Object.values(sel).some((v) => !v)}<p class="note">{t('yzAreaOffNote')}</p>{/if}
       {#if p.missing_files.length}<p class="note">{t('yzMissing', { files: p.missing_files.join(', ') })}</p>{/if}
       {#if p.skipped.length}
         <details>
@@ -214,7 +252,7 @@
           <ul>{#each p.skipped as s (s.reason)}<li><span class="mono">{fmt(s.count)}×</span> {s.reason}</li>{/each}</ul>
         </details>
       {/if}
-      <label class="check"><input type="checkbox" checked={allProducts} disabled={busy} onchange={toggleAll} />{t('yzAllProducts')}</label>
+      {#if sel.meals}<label class="check"><input type="checkbox" checked={allProducts} disabled={busy} onchange={toggleAll} />{t('yzAllProducts')}</label>{/if}
       <p class="note">{t('yzPreviewNote')}</p>
       <div class="acts">
         <button type="button" class="btn primary" onclick={confirm} disabled={busy || changes(p) === 0}>
@@ -264,8 +302,10 @@
           </div>
           {#if mode === 'refresh'}<p class="note">{t('yzRefreshText')}</p>{/if}
         </div>
+        <label class="check"><input type="checkbox" bind:checked={loadWeights} disabled={busy} />{t('yzLoadWeights')}</label>
+        {#if !loadWeights}<p class="note">{t('yzLoadWeightsOff')}</p>{/if}
         <div class="acts">
-          <button type="submit" class="btn" disabled={busy}>{running || starting ? (mode === 'refresh' ? t('yzRefreshing') : t('yzFetching')) : mode === 'refresh' ? t('yzRefresh') : t('yzFetch')}</button>
+          <button type="submit" class="btn primary" disabled={busy}>{running || starting ? (mode === 'refresh' ? t('yzRefreshing') : t('yzFetching')) : mode === 'refresh' ? t('yzRefresh') : t('yzFetch')}</button>
           {#if running}<button type="button" class="btn quiet-btn" onclick={discard}>{t('yzCancel')}</button>{/if}
         </div>
       </form>
@@ -293,6 +333,9 @@
   .st { background: var(--paper); border-radius: 18px 18px 18px 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .st dt { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--quiet); }
   .st dd { margin: 0; font-size: 28px; line-height: 1.1; }
+  .st.off dd, .st.off dt { opacity: 0.5; }
+  .st .check.tile { min-height: 36px; margin-top: 6px; padding: 0 10px; gap: 8px; font-size: 13px; background: var(--stone); }
+  .st .check.tile input { width: 18px; height: 18px; }
   .st small { font-size: 11.5px; color: var(--quiet); }
   details { font-size: 13px; color: var(--quiet); }
   summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }

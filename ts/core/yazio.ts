@@ -32,6 +32,12 @@ const QUICK_PORTION = 100.0; // a quick entry is stored as 100 g with per 100 g 
 /** The period of a refresh: the days Yazio was asked for, every one of them. */
 export interface Refresh { first_day: string; last_day: string }
 
+/** Which areas of the Yazio data are imported; a missing key (or no selection at all) means yes. A deselected area is not written and, in a
+ * refresh, not compared or removed either: it stays exactly as it is. `meals` covers entries and the foods/recipes they create. */
+export const AREAS = ['meals', 'weight', 'water', 'activity', 'workouts', 'goal'] as const;
+export type Area = typeof AREAS[number];
+export type Selection = Partial<Record<Area, boolean>>;
+
 /** The export cannot be used (wrong shape, none of the files). */
 export class YazioError extends Error {}
 
@@ -154,7 +160,7 @@ type Loaded = Record<string, Record<string, any> | null | undefined>;
  * fetched every day of the period) the plan also carries the ids Yazio listed for these days, ALL of them, also those this importer skips
  * (`seen_entries`: the entry ids; `seen_workouts`: `yazio:<id>`): a row whose id is not among them is gone in Yazio, a skipped but listed
  * one is not. */
-export function buildPlan(loaded: Loaded, allProducts: boolean, summary: Summary, where = 'the export', refresh: Refresh | null = null): Plan {
+export function buildPlan(loaded: Loaded, allProducts: boolean, summary: Summary, where = 'the export', refresh: Refresh | null = null, select: Selection | null = null): Plan {
   summary.missing_files = FILES.filter((name) => (loaded[name] ?? null) === null);
   if (summary.missing_files.length === FILES.length) throw new YazioError(`${where}: none of ${FILES.join(', ')} found`);
   const catalog = loaded['products.json'] ?? {};
@@ -266,9 +272,12 @@ export function buildPlan(loaded: Loaded, allProducts: boolean, summary: Summary
     summary.workouts_seen = seenWorkouts.size;
   }
 
+  const on = (area: Area) => select?.[area] !== false;
   return {
-    foods, entries, weights, water, all_products: allProducts, goal: goalOf(days, validDays), activity, workouts,
-    refresh: refresh !== null ? { ...refresh } : null, seen_entries: seenEntries, seen_workouts: seenWorkouts,
+    foods: on('meals') ? foods : new Map(), entries: on('meals') ? entries : [], weights: on('weight') ? weights : [], water: on('water') ? water : [],
+    all_products: allProducts && on('meals'), goal: on('goal') ? goalOf(days, validDays) : null, activity: on('activity') ? activity : [],
+    workouts: on('workouts') ? workouts : [], refresh: refresh !== null ? { ...refresh } : null, seen_entries: seenEntries, seen_workouts: seenWorkouts,
+    skip_meals: !on('meals'), skip_workouts: !on('workouts'),
   };
 }
 
@@ -384,9 +393,9 @@ function goalOf(days: Record<string, any>, validDays: string[]): PlanGoal | null
 }
 
 /** Import parsed export files into the account of one user (with `dryRun`: count only, write nothing). */
-export async function runImportFrom(db: Db, userId: number, loaded: Loaded, allProducts = false, dryRun = false, where = 'the export', refresh: Refresh | null = null, expectRemoved: [number, number] | null = null): Promise<Summary> {
+export async function runImportFrom(db: Db, userId: number, loaded: Loaded, allProducts = false, dryRun = false, where = 'the export', refresh: Refresh | null = null, expectRemoved: [number, number] | null = null, select: Selection | null = null): Promise<Summary> {
   const summary = newSummary(dryRun);
-  const plan = buildPlan(loaded, allProducts, summary, where, refresh);
+  const plan = buildPlan(loaded, allProducts, summary, where, refresh, select);
   const r = await importYazio(db, userId, plan, dryRun, expectRemoved);
   summary.days = r.days;
   summary.entries = { product: r.product_entries, recipe: r.recipe_entries, quick: r.quick_entries };
