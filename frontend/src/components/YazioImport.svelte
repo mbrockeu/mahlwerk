@@ -218,12 +218,12 @@
       <h4 id="yz-pv" class="micro">{t('yzPreviewTitle')}</h4>
       <dl class="grid">
         <div class="st"><dt>{t('yzDays')}</dt><dd class="display">{fmt(p.days)}</dd></div>
-        <div class="st" class:off={!sel.meals}><dt>{p.refresh ? t('yzRefreshNew') : t('yzEntries')}</dt><dd class="display">{fmt(p.entries_total)}</dd>{@render take(q, 'meals', p.refresh ? t('yzRefreshNew') : t('yzEntries'))}</div>
-        <div class="st" class:off={!sel.meals}><dt>{t('yzFoods')}</dt><dd class="display">{fmt(p.foods_created)}</dd>{#if p.foods_reused && sel.meals}<small>{t('yzFoodsReused', { n: fmt(p.foods_reused) })}</small>{/if}</div>
-        <div class="st" class:off={!on(q, 'weight')}><dt>{t('yzWeights')}</dt><dd class="display">{fmt(p.weights)}</dd>{#if p.weights_kept && sel.weight}<small>{t('yzKept', { n: fmt(p.weights_kept) })}</small>{/if}{@render take(q, 'weight', t('yzWeights'))}</div>
-        <div class="st" class:off={!on(q, 'water')}><dt>{t('yzWater')}</dt><dd class="display">{fmt(p.water)}</dd>{#if p.water_kept && sel.water}<small>{t('yzKept', { n: fmt(p.water_kept) })}</small>{/if}{@render take(q, 'water', t('yzWater'))}</div>
-        <div class="st" class:off={!on(q, 'activity')}><dt>{t('yzActivity')}</dt><dd class="display">{fmt(p.activity_days)}</dd>{#if p.activity_kept && sel.activity}<small>{t('yzKept', { n: fmt(p.activity_kept) })}</small>{/if}{@render take(q, 'activity', t('yzActivity'))}</div>
-        <div class="st" class:off={!on(q, 'workouts')}><dt>{t('yzWorkouts')}</dt><dd class="display">{fmt(p.workouts)}</dd>{@render take(q, 'workouts', t('yzWorkouts'))}</div>
+        <div class="st" class:off={!sel.meals}><dt>{p.refresh ? t('yzRefreshNew') : t('yzEntries')}</dt><dd class="display">{fmt(q.entries_total)}</dd>{@render take(q, 'meals', p.refresh ? t('yzRefreshNew') : t('yzEntries'))}</div>
+        <div class="st" class:off={!sel.meals}><dt>{t('yzFoods')}</dt><dd class="display">{fmt(q.foods_created)}</dd>{#if p.foods_reused && sel.meals}<small>{t('yzFoodsReused', { n: fmt(p.foods_reused) })}</small>{/if}</div>
+        <div class="st" class:off={!on(q, 'weight')}><dt>{t('yzWeights')}</dt><dd class="display">{fmt(q.weights)}</dd>{#if p.weights_kept && sel.weight}<small>{t('yzKept', { n: fmt(p.weights_kept) })}</small>{/if}{@render take(q, 'weight', t('yzWeights'))}</div>
+        <div class="st" class:off={!on(q, 'water')}><dt>{t('yzWater')}</dt><dd class="display">{fmt(q.water)}</dd>{#if p.water_kept && sel.water}<small>{t('yzKept', { n: fmt(p.water_kept) })}</small>{/if}{@render take(q, 'water', t('yzWater'))}</div>
+        <div class="st" class:off={!on(q, 'activity')}><dt>{t('yzActivity')}</dt><dd class="display">{fmt(q.activity_days)}</dd>{#if p.activity_kept && sel.activity}<small>{t('yzKept', { n: fmt(p.activity_kept) })}</small>{/if}{@render take(q, 'activity', t('yzActivity'))}</div>
+        <div class="st" class:off={!on(q, 'workouts')}><dt>{t('yzWorkouts')}</dt><dd class="display">{fmt(q.workouts)}</dd>{@render take(q, 'workouts', t('yzWorkouts'))}</div>
       </dl>
       {#if p.entries_total > 0}<p class="note mono">{t('yzEntriesSplit', { p: fmt(p.entries.product), r: fmt(p.entries.recipe), q: fmt(p.entries.quick) })}</p>{/if}
       {#if p.already_imported && sel.meals}<p class="note">{t('yzAlready', { n: fmt(p.already_imported) })}</p>{/if}
@@ -334,7 +334,8 @@
   .st dt { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--quiet); }
   .st dd { margin: 0; font-size: 28px; line-height: 1.1; }
   .st.off dd, .st.off dt { opacity: 0.5; }
-  .st .check.tile { min-height: 36px; margin-top: 6px; padding: 0 10px; gap: 8px; font-size: 13px; background: var(--stone); }
+  .st.off dd { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .st .check.tile { min-height: 36px; margin-top: 6px; padding: 0 8px; gap: 6px; font-size: 12.5px; background: var(--stone); min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }
   .st .check.tile input { width: 18px; height: 18px; }
   .st small { font-size: 11.5px; color: var(--quiet); }
   details { font-size: 13px; color: var(--quiet); }
