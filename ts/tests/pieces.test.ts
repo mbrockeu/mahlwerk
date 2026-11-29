@@ -36,12 +36,12 @@ test('lookup by code: unknown, empty and a null code have none; the API shape ca
   assert.equal(defaultPiece('ZZZZZZZ'), null);
   assert.equal(defaultPiece(''), null);
   assert.equal(defaultPiece(null), null);
-  assert.deepEqual(defaultPieceOut('F110100'), { label: 'Apfel', label_en: 'Apple', grams: 150, source: 'default' });
+  assert.deepEqual(defaultPieceOut('F110100'), { label: 'Apfel', label_en: 'Apple', grams: 160, source: 'default' });
   assert.equal(defaultPieceOut('nothing'), null);
 });
 
 test('the default piece is attached only to a BLS food (external_id "bls:CODE"), never to other sources', () => {
-  assert.deepEqual(blsDefaultPiece('bls', 'bls:F110100'), { label: 'Apfel', label_en: 'Apple', grams: 150, source: 'default' });
+  assert.deepEqual(blsDefaultPiece('bls', 'bls:F110100'), { label: 'Apfel', label_en: 'Apple', grams: 160, source: 'default' });
   assert.equal(blsDefaultPiece('bls', 'bls:ZZZZZZZ'), null);
   assert.equal(blsDefaultPiece('bls', null), null);
   assert.equal(blsDefaultPiece('own', 'bls:F110100'), null);
@@ -54,15 +54,21 @@ test('through the API: search shows it, adopting keeps it, an own piece wins, re
   const native = nodeBridge({ main: join(dir, 'main.db'), bls, catalog: join(dir, 'none.db') });
   const { dispatch } = await openLocal({ bridge: native.bridge, schemaSql });
   const hits = json(await dispatch('GET', '/api/v1/catalog', '?q=apfel', {}));
-  assert.deepEqual(hits[0].piece, { label: 'Apfel', label_en: 'Apple', grams: 150, source: 'default' });
+  assert.deepEqual(hits[0].piece, { label: 'Apfel', label_en: 'Apple', grams: 160, source: 'default' });
   assert.equal(json(await dispatch('GET', '/api/v1/catalog', '?q=hafer', {}))[0].piece.grams, 40);
   const adopted = await dispatch('POST', '/api/v1/catalog/adopt', '', JSON_HEADERS, enc({ source: 'bls', code: 'F110100' }));
   assert.equal(adopted.status, 201);
   const food = json(adopted);
   assert.equal(food.external_id, 'bls:F110100');
-  assert.deepEqual(food.piece, { label: 'Apfel', label_en: 'Apple', grams: 150, source: 'default' });
+  assert.deepEqual(food.piece, { label: 'Apfel', label_en: 'Apple', grams: 160, source: 'default' });
   assert.deepEqual(json(await dispatch('GET', `/api/v1/foods/${food.id}`, '', {})).piece, food.piece); // a reload
   assert.deepEqual(json(await dispatch('POST', '/api/v1/catalog/adopt', '', JSON_HEADERS, enc({ source: 'bls', code: 'F110100' }))).piece, food.piece); // the 200
+  // every other way a food reaches the app: the list of foods and the recent ones (after an entry)
+  const entry = await dispatch('POST', '/api/v1/diary/2026-11-20/entries', '', JSON_HEADERS, enc({ food_id: food.id, meal: 'snack', amount: 150 }));
+  assert.equal(entry.status, 201, new TextDecoder().decode(entry.body!));
+  const recent = json(await dispatch('GET', '/api/v1/foods/recent', '', {}));
+  assert.deepEqual(recent[0].food.piece, food.piece);
+  assert.deepEqual(json(await dispatch('GET', '/api/v1/foods', '', {})).find((f: any) => f.id === food.id).piece, food.piece);
   // an own piece wins and is a plain piece (no default mark, no English label)
   const own = await dispatch('PUT', `/api/v1/foods/${food.id}/piece`, '', JSON_HEADERS, enc({ label: 'Riesenapfel', grams: 230 }));
   assert.equal(own.status, 200);
@@ -70,16 +76,16 @@ test('through the API: search shows it, adopting keeps it, an own piece wins, re
   assert.deepEqual(json(await dispatch('GET', `/api/v1/foods/${food.id}`, '', {})).piece, { label: 'Riesenapfel', grams: 230 });
   assert.equal((await dispatch('DELETE', `/api/v1/foods/${food.id}/piece`, '', JSON_HEADERS)).status, 204);
   assert.deepEqual(json(await dispatch('GET', `/api/v1/foods/${food.id}`, '', {})).piece, food.piece); // back to the typical piece
-  // a basic food without a typical piece has none
+  // milk: a glass
   const milk = json(await dispatch('POST', '/api/v1/catalog/adopt', '', JSON_HEADERS, enc({ source: 'bls', code: 'M111200' })));
   assert.equal(milk.piece.label, 'Glas');
   native.close();
 });
 
-// The codes against the real BLS 4.0 file, once per run when it is at hand (MAHLWERK_BLS_DB, else the server's data folder).
-const REAL = process.env.MAHLWERK_BLS_DB ?? '/root/mahlwerk/data/catalog-bls.db';
-test('every code of the list exists in the BLS catalogue', { skip: existsSync(REAL) ? false : `no BLS file at ${REAL}` }, () => {
-  const db = new DatabaseSync(REAL, { readOnly: true });
+// The codes against the real BLS 4.0 file, once per run when it is at hand (MAHLWERK_BLS_DB points at the file).
+const REAL = process.env.MAHLWERK_BLS_DB;
+test('every code of the list exists in the BLS catalogue', { skip: REAL && existsSync(REAL) ? false : 'set MAHLWERK_BLS_DB to the BLS catalogue file to check the codes' }, () => {
+  const db = new DatabaseSync(REAL!, { readOnly: true });
   const has = db.prepare("SELECT 1 FROM product WHERE source = 'bls' AND code = ?");
   const missing = [...DEFAULT_PIECES.keys()].filter((code) => !has.get(code));
   db.close();

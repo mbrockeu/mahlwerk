@@ -332,7 +332,7 @@
     <button class="step" onclick={() => stepBy(1)} aria-label={t('stepMore', { s: stepText })}>+</button>
   </div>
   {#if pieceNote}<p class="note">{pieceNote}</p>{/if}
-  {#if typical && piece}<p class="note">{t('pieceDefaultNote', { label: plabel, g: `${fmt(piece.grams, 0)} ${unit}` })}</p>{/if}
+  {#if typical && piece}<p class="note">{t('pieceDefaultNote', { label: plabel, g: `${fmt(piece.grams, 0)} ${unit}` })}{editable ? ` ${t('pieceDefaultChange')}` : ''}</p>{/if}
   {#if servings != null && servings !== 1 && Number.isInteger(servings * 2)}
     <p class="note">= {t('portionsN', { n: fmt(servings, 1) })}</p>
   {/if}
