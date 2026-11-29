@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api, ApiError } from '../lib/api';
-  import { fmt, inputNumber, parseNumber, t } from '../lib/i18n';
-  import { checkPiece, gramsToPieces, isHalfMultiple, MAX_LABEL, piecesToGrams, splitGrams } from '../lib/piece';
+  import { fmt, inputNumber, lang, parseNumber, t } from '../lib/i18n';
+  import { checkPiece, gramsToPieces, isDefaultPiece, isHalfMultiple, MAX_LABEL, pieceLabel, splitGrams, startAmount, startInPieces } from '../lib/piece';
   import { isPortionEntry, isPortionFood, PORTION_GRAMS } from '../lib/portion';
   import { isPending, resolveFood } from '../lib/pending';
   import { backToAdd, changed, openSwap, toast, ui, type AmountRequest } from '../lib/store.svelte';
@@ -33,6 +33,9 @@
   }
   // svelte-ignore state_referenced_locally
   let piece = $state<FoodPiece | null>(byPortion ? null : (food?.piece ?? null));
+  // a typical piece that comes with a basic food (≈): counts like a piece of one's own, but is marked and cannot be removed
+  const typical = $derived(isDefaultPiece(piece));
+  const plabel = $derived(piece ? pieceLabel(piece, lang) : '');
   let inPieces = $state(false);
   const factor = $derived(inPieces && piece ? piece.grams : scale);
   const toBooked = (v: number) => Math.round(v * factor * 1000) / 1000;
@@ -47,18 +50,18 @@
 
   // svelte-ignore state_referenced_locally
   let last = $state<number | null>(req.lastAmount == null ? null : req.lastAmount / scale);
-  // the amount the dialog starts with, in g/ml as booked (nothing given and a piece known: one piece)
+  // the amount the dialog starts with, in g/ml as booked: the entry, the amount asked for, the last time, one piece, the serving, 100
   // svelte-ignore state_referenced_locally
-  const start = byPortion ? null : (entry?.amount ?? req.amount ?? (piece ? (req.lastAmount ?? null) : (food?.serving_quantity ?? 100)));
+  let start = byPortion ? null : startAmount({ entry: entry?.amount, requested: req.amount, last: req.lastAmount, piece, serving: food?.serving_quantity });
   // svelte-ignore state_referenced_locally
-  let text = $state(byPortion ? inputNumber(entry ? entry.amount / scale : (req.amount ?? scale) / scale) : inputNumber(start ?? piece?.grams ?? 100));
+  let text = $state(byPortion ? inputNumber(entry ? entry.amount / scale : (req.amount ?? scale) / scale) : inputNumber(start ?? 100));
   // typed or changed by the person: a piece that arrives late then no longer switches the field under their fingers
   let touched = false;
   // pieces are the default once defined, unless the start amount is not a whole or half number of pieces: then it stays in grams
   function usePiece(p: FoodPiece | null) {
     piece = p;
     if (!p || touched) return;
-    if (start == null || isHalfMultiple(start, p.grams)) {
+    if (start == null || startInPieces(start, p)) {
       inPieces = true;
       text = inputNumber(start == null ? 1 : gramsToPieces(start, p.grams));
     }
@@ -111,15 +114,21 @@
       const recent = await api.recent(50);
       const found = recent.find((r) => r.food.id === food.id)?.last_amount;
       last = found == null ? null : found / scale;
+      // eaten before: the amount of the last time becomes the start, unless the person has already typed or something else was asked for
+      if (found != null && !byPortion && !touched && !entry && req.amount == null && req.lastAmount == null) {
+        start = found;
+        if (piece && startInPieces(found, piece)) { inPieces = true; text = inputNumber(gramsToPieces(found, piece.grams)); }
+        else { inPieces = false; text = inputNumber(found); }
+      }
     } catch { /* the quick pick is optional */ }
   });
 
   const quick = $derived.by(() => {
     const list: { label: string; value: number }[] = [];
     if (inPieces && piece) {
-      for (const n of [1, 2, 3]) list.push({ label: t('piecesN', { n: String(n), label: piece.label }), value: n });
+      for (const n of [1, 2, 3]) list.push({ label: t('piecesN', { n: String(n), label: plabel }), value: n });
       const count = last == null ? null : gramsToPieces(last, piece.grams);
-      if (count != null && isHalfMultiple(last as number, piece.grams) && !list.some((q) => q.value === count)) list.push({ label: t('pieceLast', { n: fmt(count, 1), label: piece.label }), value: count });
+      if (count != null && isHalfMultiple(last as number, piece.grams) && !list.some((q) => q.value === count)) list.push({ label: t('pieceLast', { n: fmt(count, 1), label: plabel }), value: count });
       return list;
     }
     if (byPortion) {
@@ -144,13 +153,13 @@
     text = inputNumber(round(Math.max(1, n) * step));
   }
   const servings = $derived(serving && valid && !inPieces ? round((amount as number) / serving) : null);
-  const stepText = $derived(inPieces && piece ? t('piecesN', { n: '1', label: piece.label }) : byPortion ? t('portionsN', { n: fmt(step, 1) }) : `${fmt(step, 1)} ${unit}`);
+  const stepText = $derived(inPieces && piece ? t('piecesN', { n: '1', label: plabel }) : byPortion ? t('portionsN', { n: fmt(step, 1) }) : `${fmt(step, 1)} ${unit}`);
   // the other way round: grams with a piece defined say how many pieces that is, pieces say how many grams
   const pieceNote = $derived.by(() => {
     if (!piece || !valid) return null;
     const grams = toBooked(amount as number);
     if (inPieces) return `= ${fmt(grams, 1)} ${unit}`;
-    return isHalfMultiple(grams, piece.grams) ? `= ${t('piecesN', { n: fmt(gramsToPieces(grams, piece.grams), 1), label: piece.label })}` : null;
+    return isHalfMultiple(grams, piece.grams) ? `= ${t('piecesN', { n: fmt(gramsToPieces(grams, piece.grams), 1), label: plabel })}` : null;
   });
 
   // the unit switch converts what is typed; a half piece or an odd gram amount stays exact to three digits
@@ -169,7 +178,7 @@
   let formBusy = $state(false);
   let formError = $state('');
   function openForm() {
-    formLabel = piece?.label ?? t('pieceNameDefault');
+    formLabel = piece ? plabel : t('pieceNameDefault');
     const now = piece ? piece.grams : valid && !byPortion ? toBooked(amount as number) : null;
     formGrams = now == null || now > 5000 ? '' : inputNumber(now);
     formError = '';
@@ -185,7 +194,7 @@
       const id = await ensureFood();
       if (id == null) return;
       const saved = (await api.setFoodPiece(id, draft)).piece ?? draft;
-      const first = !piece;
+      const first = !piece;  // a typical piece was there already: the field keeps what it counts
       touched = true;
       piece = saved;
       if (food) food.piece = saved;
@@ -203,11 +212,12 @@
     formError = '';
     try {
       await api.removeFoodPiece(foodId);
-      // what was typed stays as the same amount, now in grams
+      // what was typed stays as the same amount, now in grams; a basic food falls back to its typical piece
       const grams = valid ? toBooked(amount as number) : null;
+      const back = await api.food(foodId).then((f) => f.piece ?? null).catch(() => null);
       touched = true;
-      piece = null;
-      if (food) food.piece = null;
+      piece = back;
+      if (food) food.piece = back;
       inPieces = false;
       text = inputNumber(grams ?? 100);
       formOpen = false;
@@ -308,13 +318,13 @@
   {#if piece}
     <div class="unitrow" role="group" aria-label={t('pieceToggle')}>
       <button class="chip" class:on={!inPieces} aria-pressed={!inPieces} onclick={() => setMode(false)}>{unit}</button>
-      <button class="chip" class:on={inPieces} aria-pressed={inPieces} onclick={() => setMode(true)}>{piece.label}</button>
+      <button class="chip" class:on={inPieces} aria-pressed={inPieces} onclick={() => setMode(true)}>{plabel}</button>
       {#if editable}<button class="btn quiet-btn small" onclick={openForm} disabled={formOpen}>{t('pieceEdit')}</button>{/if}
     </div>
   {/if}
   <div class="amountrow">
     <label class="field grow">
-      <span>{inPieces && piece ? t('pieceCount', { label: piece.label, g: `${fmt(piece.grams, 1)} ${unit}` }) : byPortion ? t('portionsLabel') : `${t('amount')} (${unit})`}</span>
+      <span>{inPieces && piece ? t(typical ? 'pieceCountDefault' : 'pieceCount', { label: plabel, g: `${fmt(piece.grams, 1)} ${unit}` }) : byPortion ? t('portionsLabel') : `${t('amount')} (${unit})`}</span>
       <input inputmode="decimal" autocomplete="off" bind:value={text} oninput={() => (touched = true)} aria-invalid={!valid && text !== ''}
         onfocus={(e) => e.currentTarget.select()} onkeydown={(e) => e.key === 'Enter' && save()} />
     </label>
@@ -322,6 +332,7 @@
     <button class="step" onclick={() => stepBy(1)} aria-label={t('stepMore', { s: stepText })}>+</button>
   </div>
   {#if pieceNote}<p class="note">{pieceNote}</p>{/if}
+  {#if typical && piece}<p class="note">{t('pieceDefaultNote', { label: plabel, g: `${fmt(piece.grams, 0)} ${unit}` })}</p>{/if}
   {#if servings != null && servings !== 1 && Number.isInteger(servings * 2)}
     <p class="note">= {t('portionsN', { n: fmt(servings, 1) })}</p>
   {/if}
@@ -356,7 +367,7 @@
       <div class="pieceactions">
         <button class="btn primary small" onclick={savePiece} disabled={formBusy}>{t('pieceSave')}</button>
         <button class="btn small" onclick={() => (formOpen = false)} disabled={formBusy}>{t('cancel')}</button>
-        {#if piece}<button class="btn danger small" onclick={removePiece} disabled={formBusy}>{t('pieceRemove')}</button>{/if}
+        {#if piece && !typical}<button class="btn danger small" onclick={removePiece} disabled={formBusy}>{t('pieceRemove')}</button>{/if}
       </div>
     </div>
   {/if}

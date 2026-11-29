@@ -47,3 +47,9 @@ test('a stored food is never adopted again', async () => {
   await resolveFood(food, async () => { n++; return food; });
   assert.equal(n, 0);
 });
+
+test('the typical piece of a basic food comes along with the provisional food; a catalogue item without one has none', () => {
+  const typical = { label: 'Glas', label_en: 'Glass', grams: 200, source: 'default' };
+  assert.deepEqual(provisionalFood({ ...item, piece: typical }).piece, typical);
+  assert.equal(provisionalFood(item).piece, null);
+});

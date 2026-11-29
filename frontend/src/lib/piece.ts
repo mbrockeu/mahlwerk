@@ -16,6 +16,21 @@ export const isHalfMultiple = (grams: number, pieceGrams: number) => {
 /** "2 × Scheibe": no plural forms to inflect, same pattern for every language. */
 export const piecesText = (count: number, label: string, format: (n: number) => string = String) => `${format(count)} × ${label}`;
 
+/** The label of a piece in the language of the interface: a typical piece (`source: 'default'`) has both, a person's own piece one. */
+export const pieceLabel = (piece: { label: string; label_en?: string | null }, lang: string): string => (lang === 'en' && piece.label_en) || piece.label;
+/** A rule of thumb that comes with the food (≈), as against a piece a person set. */
+export const isDefaultPiece = (piece: { source?: string } | null | undefined): boolean => piece?.source === 'default';
+
+const positive = (v: number | null | undefined): v is number => v != null && v > 0;
+/** The amount (g/ml as booked) the amount dialog starts with: the entry being changed, an amount that was asked for (a suggestion), the
+ *  amount of the last time, one piece (own or typical), the serving of the product, else 100. */
+export function startAmount(o: { entry?: number | null; requested?: number | null; last?: number | null; piece?: { grams: number } | null; serving?: number | null }): number {
+  for (const v of [o.entry, o.requested, o.last, o.piece?.grams, o.serving]) if (positive(v)) return v;
+  return 100;
+}
+/** The dialog counts pieces from the start when the start amount is a whole or half number of them, else it stays in grams. */
+export const startInPieces = (grams: number, piece: { grams: number } | null | undefined): boolean => !!piece && isHalfMultiple(grams, piece.grams);
+
 export interface PieceDraft { label: string; grams: number }
 /** The label trimmed and the grams read from a typed number; null when either is not acceptable (what the server would refuse with 422). */
 export function checkPiece(label: string, grams: number | null): PieceDraft | null {

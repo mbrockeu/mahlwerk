@@ -35,7 +35,7 @@ export const routes: Route[] = [
     const data = foodData(item);
     if (item.source === BLS) {
       const [id, fetchedAt] = await putExternalFood(db, externalId(BLS, item.code)!, BLS, data);
-      return respond({ status: 201, body: buildFood(req.ctx, { id, code: null, source: BLS, data, fetched_at: fetchedAt }, user) });
+      return respond({ status: 201, body: buildFood(req.ctx, { id, code: null, source: BLS, external_id: externalId(BLS, item.code), data, fetched_at: fetchedAt }, user) });
     }
     const existing = await getFoodByCode(db, item.code);
     if (existing?.found) return respond({ status: 200, body: buildFood(req.ctx, existing as any, user) });

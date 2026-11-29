@@ -12,6 +12,7 @@ import { buildCookidoo } from './mockCookidoo';
 import { buildWebPages, interpretWeb, normaliseWeb, NO_RECIPE } from './mockWeb';
 import { rank as rankSuggestions } from './mockSuggest';
 import { mockMatch } from './mockIngredients';
+import { defaultPieceOut } from '../../../ts/core/pieces.ts';
 import type { GoalSetting, DemoAccountState, ActivitySource, DayActivity, Workout, WorkoutIn, WorkoutKind, AccessToken, BadgeCode, Badges, Connector, RefreshState, Webhook, WebhookDelivery, WebhookIn, CatalogItem, Day, Entry, Extra, Food, FoodIn, Goal, GoalChange, ImportBatch, InsightFood, InsightDay, InsightMicro, Insights, NutrientCurve, Section, FoodStat, Meal, NutrientInfo, Per100, Recipe, RecipeGroup, RecipeIn, Review, SuggestFocus, Template, TopMetric } from './types';
 import { GOAL_SINCE_START } from './types';
 import { goalForDay, goalFromHistory } from './goals';
@@ -113,21 +114,22 @@ const catalog: CatalogItem[] = [
 ];
 // basic foods (BLS) standing in for the second catalogue file; the values are rounded examples
 const basicFood = (code: string, name: string, name_en: string, p: Per100, extra: Extra = {}): CatalogItem =>
-  ({ source: 'bls', code, name, name_en, brand: null, quantity: null, serving_size: null, serving_quantity: null, unit: 'g', per_100: p, extra, complete: true });
+  ({ source: 'bls', code, name, name_en, brand: null, quantity: null, serving_size: null, serving_quantity: null, unit: 'g', per_100: p, extra, complete: true, piece: defaultPieceOut(code) });
 const basics: CatalogItem[] = [
   basicFood('F110100', 'Apfel roh', 'Apple raw', per(58, 0.5, 0.1, 12.4, 11.4, 2, 0.4, 0.01), { vitamin_c: 12, potassium: 120, vitamin_e: 0.5 }),
+  basicFood('B511000', 'Weizenbrötchen', 'Wheat roll', per(280, 1.5, 0.3, 56, 2, 3, 9, 1.2), { magnesium: 30 }),
   basicFood('F110400', 'Apfel getrocknet', 'Apple dried', per(242, 1.1, 0.2, 52, 49, 10, 1.6, 0.02), { vitamin_c: 3, potassium: 570 }),
   basicFood('K110132', 'Kartoffel geschält, gekocht', 'Potato peeled, boiled', per(76, 0.1, 0, 16.7, 0.8, 1.7, 2, 0.01), { vitamin_c: 11, potassium: 400 }),
   basicFood('B101000', 'Vollkornbrot', 'Wholemeal bread', per(210, 1.2, 0.2, 38, 2.5, 7.5, 7.5, 1.2), { magnesium: 70, vitamin_b1: 0.2 }),
   basicFood('F503100', 'Banane roh', 'Banana raw', per(79, 0.2, 0.1, 17.4, 16, 1.8, 1.1, 0), { vitamin_c: 11, potassium: 370, magnesium: 30 }),
   basicFood('C101100', 'Weizenmehl Type 405', 'Wheat flour type 405', per(343, 1, 0.2, 70, 0.8, 3.2, 10.6, 0.01), { magnesium: 22 }),
-  basicFood('Q110200', 'Olivenöl', 'Olive oil', per(824, 91.6, 14, 0, 0, 0, 0, 0)),
-  basicFood('G101100', 'Zwiebel roh', 'Onion raw', per(28, 0.3, 0, 4.9, 4.2, 1.8, 1.2, 0.01), { vitamin_c: 7, potassium: 160 }),
-  basicFood('H101100', 'Hühnerei Vollei roh', 'Hen egg whole raw', per(137, 9.3, 2.9, 0.4, 0.4, 0, 12.4, 0.35), { vitamin_d: 2.9 }),
+  basicFood('Q120000', 'Olivenöl', 'Olive oil', per(824, 91.6, 14, 0, 0, 0, 0, 0)),
+  basicFood('G480100', 'Zwiebel roh', 'Onion raw', per(28, 0.3, 0, 4.9, 4.2, 1.8, 1.2, 0.01), { vitamin_c: 7, potassium: 160 }),
+  basicFood('E111100', 'Hühnerei Vollei roh', 'Hen egg whole raw', per(137, 9.3, 2.9, 0.4, 0.4, 0, 12.4, 0.35), { vitamin_d: 2.9 }),
   basicFood('G300100', 'Petersilie roh', 'Parsley raw', per(53, 0.9, 0.2, 5.4, 0.9, 4.9, 4.4, 0.1), { vitamin_c: 160, potassium: 810 }),
   basicFood('Q500100', 'Speisesalz', 'Table salt', per(0, 0, 0, 0, 0, 0, 0, 99.8)),
   basicFood('M610200', 'Milchmischgetränk mit Kakao und Zucker, pasteurisiert, mind. 1,5 % Fett, Fertigprodukt', 'Milk mix drink with cocoa and sugar, pasteurised, min. 1.5 % fat, ready made', per(68, 3.1, 1.1, 10.4, 9.8, 0.4, 3.2, 0.1)),
-  basicFood('G200100', 'Karotte roh', 'Carrot raw', per(27, 0.2, 0, 4.8, 4.8, 3.6, 0.8, 0.1), { vitamin_c: 5, potassium: 250 }),
+  basicFood('G620100', 'Karotte roh', 'Carrot raw', per(27, 0.2, 0, 4.8, 4.8, 3.6, 0.8, 0.1), { vitamin_c: 5, potassium: 250 }),
 ];
 const adoptedBasics = new Map<string, number>();
 let catalogUpdatedAt = Math.floor(Date.now() / 1000) - 3 * 86400;
@@ -1482,7 +1484,7 @@ export async function mockRequest(method: string, path: string, body?: unknown, 
     if (item.source === 'bls') {
       const known = foods.find((f) => f.id === adoptedBasics.get(item.code));
       if (known) return clone(known);
-      const made = addFood(item.name, null, item.per_100, { extra: item.extra, code: null, source: 'bls', unit: 'g' });
+      const made = addFood(item.name, null, item.per_100, { extra: item.extra, code: null, source: 'bls', unit: 'g', external_id: `bls:${item.code}`, piece: item.piece ?? null });
       adoptedBasics.set(item.code, made.id);
       return clone(made);
     }
@@ -1592,7 +1594,8 @@ export async function mockRequest(method: string, path: string, body?: unknown, 
     const food = foods.find((f) => f.id === Number(r?.[1]));
     if (!food) throw new ApiError(404, 'unknown food');
     if (food.source === 'cookidoo' || food.source === 'web') throw new ApiError(409, 'this food is booked in portions: a piece makes no sense here');
-    if (method === 'DELETE') { food.piece = null; return undefined; }
+    // removing a person's piece: a basic food falls back to its typical piece (like the server, which never stores that one)
+    if (method === 'DELETE') { food.piece = food.source === 'bls' && food.external_id ? defaultPieceOut(food.external_id.slice(4)) : null; return undefined; }
     const b = body as { label?: string; grams?: number };
     const label = (b.label ?? '').trim();
     if (!label || [...label].length > 30 || !(typeof b.grams === 'number' && b.grams > 0 && b.grams <= 5000)) throw new ApiError(422, 'invalid piece');

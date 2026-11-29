@@ -42,6 +42,10 @@ export interface FoodPiece {
   label: string;
   /** In the unit of the food (g or ml). */
   grams: number;
+  /** English label of a typical piece (`source: 'default'`); a person's own piece has one label only. */
+  label_en?: string;
+  /** `'default'`: a rule of thumb that comes with a basic food (≈), not set by a person; absent: the piece of a person. */
+  source?: 'default';
 }
 
 export interface Food {
@@ -98,6 +102,8 @@ export interface CatalogItem {
   per_100: Per100;
   extra: Extra;
   complete: boolean;
+  /** The typical piece of a basic food (`source: 'default'`), when one is known. */
+  piece?: FoodPiece | null;
 }
 
 export interface FoodIn {

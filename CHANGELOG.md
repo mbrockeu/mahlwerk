@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Typical piece sizes and the last amount as the start.** Common basic foods (BLS: rolls, a slice of bread, an apple, a glass of milk,
+  an egg and about 590 more codes, `ts/core/pieces.ts`) come with a rule-of-thumb piece, shown as "1 × roll (≈ 50 g)" with the note
+  "≈ rule of thumb" in the amount dialog; "Change piece" sets one's own, which always wins. A food that was eaten before starts with the
+  amount of the last time, also without a piece (start order: entry, suggestion, last time, one piece, serving, 100). TypeScript server
+  and app only so far: `Food.piece` and `CatalogItem.piece` carry `source: "default"`.
 - **Yazio: update the last days.** The direct sign-in can now refresh a short period (`days`, 1 to 31; the profile offers 3, 7, 14 and
   30) instead of fetching months once: every day is asked for directly, and for entries and workouts that came from Yazio, changes
   and deletions made in Yazio are applied (Yazio wins). Own entries, Health and demo rows, entries you changed in Mahlwerk and rows

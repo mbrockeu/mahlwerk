@@ -2,6 +2,7 @@
 // file. The files are opened by the host (`CatalogFiles`); everything else – folding, the queries, the ranking – is here.
 import type { Row } from './db.ts';
 import type { Ctx } from './http.ts';
+import { defaultPieceOut } from './pieces.ts';
 import { clean } from './nutrients.ts';
 import { isComplete, PER_100_KEYS } from './nutrition.ts';
 import type { CatalogInfo, CatalogItem, CatalogSourceInfo } from './models/catalog.ts';
@@ -64,6 +65,7 @@ const item = (row: Row): CatalogItem => {
     source: row.source, code: row.code, name: row.name, name_en: row.name_en ?? null, brand: row.brand ?? null,
     quantity: row.quantity ?? null, serving_size: row.serving_size ?? null, serving_quantity: row.serving_quantity ?? null,
     unit: row.unit, per_100: per100, extra: clean(row.extra ? JSON.parse(row.extra) : {}), complete: isComplete(per100),
+    ...(row.source === BLS && defaultPieceOut(row.code) ? { piece: defaultPieceOut(row.code) } : {}),
   };
 };
 

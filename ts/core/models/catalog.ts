@@ -17,6 +17,8 @@ export interface CatalogItem {
   per_100: Record<Per100Key, number | null>;
   extra: Extra;
   complete: boolean;
+  /** The typical piece of a basic food (BLS), `source: 'default'`; the same as `Food.piece` shows once the food is adopted. */
+  piece?: { label: string; label_en: string; grams: number; source: 'default' } | null;
 }
 
 export const catalogRef = z.object({ source: z.enum(['openfoodfacts', 'bls']), code: pyStr(1, 64) });

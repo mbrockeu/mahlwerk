@@ -68,7 +68,8 @@ export interface Food {
   image: FoodImage | null;
   can_edit: boolean;
   image_removed: boolean;
-  piece: { label: string; grams: number } | null;
+  /** A person's own piece, or (without one, basic foods only) the typical piece with `source: 'default'`. */
+  piece: { label: string; grams: number; label_en?: string; source?: 'default' } | null;
   drink: boolean | null;
 }
 

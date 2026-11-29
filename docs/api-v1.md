@@ -130,7 +130,7 @@ Nutrient { key, group:"fat"|"carb"|"mineral"|"vitamin"|"other", unit:"g"|"mg"|"Â
 Food     { id:int, code:string|null, source:"openfoodfacts"|"own"|"recipe"|"yazio"|"bls", recipe_id:int|null, name, brand, quantity, serving_size,
            serving_quantity:number|null, unit:"g"|"ml", per_100:Per100, extra:Extra, complete:bool, empty:bool,
            cached:bool, stale:bool, fetched_at:int, image:FoodImage|null, piece:FoodPiece|null, drink:bool|null }
-FoodPiece { label:string (1-30 characters, trimmed), grams:number (> 0, at most 5000, in the unit of the food) }   what one piece of a food is, for example `Scheibe` = 25 g;
+FoodPiece { label:string (1-30 characters, trimmed), grams:number (> 0, at most 5000, in the unit of the food) }   what one piece of a food is, for example `Scheibe` = 25 g; a basic food (BLS) without a piece of its own shows the typical piece of its code instead, `{label, label_en, grams, source:"default"}` (a rule of thumb, never stored; `CatalogItem.piece` has the same for catalogue hits; an own piece always wins and `DELETE â€¦/piece` brings the typical one back);
            shared by all users, kept when the food is reloaded from Open Food Facts; diary entries stay in g or ml
 FoodImage { hash:string (32 hex digits), origin:"own"|"cookidoo"|"web", credit:string|null }   the picture of a recipe, see Recipe pictures;
            `credit` is `Cookidoo` or the host of the page for a provider's picture, `null` for an own photo

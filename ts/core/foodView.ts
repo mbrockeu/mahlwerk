@@ -4,6 +4,7 @@ import type { Food, FoodImage, FoodIn } from './models/food.ts';
 import { clean } from './nutrients.ts';
 import { guessUnit, isComplete, parseServing, type Per100Key } from './nutrition.ts';
 import { PER_100_KEYS } from './nutrition.ts';
+import { defaultPieceOut } from './pieces.ts';
 import { canEdit } from './ownership.ts';
 import type { FoodData, FoodRow } from './store/foods.ts';
 
@@ -25,6 +26,12 @@ function foodImage(ctx: Ctx, row: FoodRow): FoodImage | null {
   if (origin === 'cookidoo') credit = 'Cookidoo';
   else if (origin === 'web') credit = (links && links.hostLabel(links.webLink(row.data?.url) ?? '')) || null;
   return { hash, origin, credit };
+}
+
+/** A basic food (BLS) without a piece of its own gets the typical piece of its code (`bls:M206300`), marked `source: 'default'`.
+ * Done here, where every food of the API is built, so search, recent, favourites, entries and recipes all agree; nothing is stored. */
+export function blsDefaultPiece(source: string, externalId: string | null | undefined): Food['piece'] {
+  return source === 'bls' && externalId?.startsWith('bls:') ? defaultPieceOut(externalId.slice(4)) : null;
 }
 
 /** The API shape of a food row. `user` (the caller) decides `can_edit`; without it nothing is withheld.
@@ -68,7 +75,7 @@ export function buildFood(ctx: Ctx, row: Partial<FoodRow> & Pick<FoodRow, 'id' |
     image: foodImage(ctx, row as FoodRow),
     can_edit: user === null ? true : canEdit(user, owner),
     image_removed: row.image_origin === 'none',
-    piece: row.piece_label && row.piece_grams ? { label: row.piece_label, grams: row.piece_grams } : null,
+    piece: row.piece_label && row.piece_grams ? { label: row.piece_label, grams: row.piece_grams } : blsDefaultPiece(row.source, row.external_id),
     drink: row.drink ?? null,
   };
 }

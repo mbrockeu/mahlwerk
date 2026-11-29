@@ -19,6 +19,7 @@ export function provisionalFood(item: CatalogItem): Food {
     per_100: item.per_100,
     extra: item.extra,
     complete: item.complete,
+    piece: item.piece ?? null,
     empty: false,
     cached: true,
     stale: false,
