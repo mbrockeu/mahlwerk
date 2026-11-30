@@ -38,7 +38,11 @@
       say(t('aim'));
     } catch (err) {
       running = false;
-      const reason = err instanceof Error ? err.name || err.message : 'error';
+      // the browser's error name (NotAllowedError …) is not for people: say what it means
+      const name = err instanceof Error ? err.name : '';
+      const reason = t(name === 'NotAllowedError' || name === 'SecurityError' ? 'camDenied'
+        : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'camMissing'
+        : name === 'NotReadableError' || name === 'AbortError' ? 'camBusy' : 'camFailed');
       say(t('noCamera', { reason }), true);
     }
   }

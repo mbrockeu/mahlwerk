@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { touch } from '../lib/media.svelte';
   import { diffDays, labelIndexes, macroShares } from '../lib/insightsRange';
   import { fmt, t } from '../lib/i18n';
   import { sectionLabel, sectionShort } from '../lib/sections';
@@ -39,7 +40,7 @@
   let sel = $state<number | null>(null);
   $effect(() => { series; sel = null; });
   const readout = $derived.by(() => {
-    if (sel == null || !series[sel]) return t('chartTap');
+    if (sel == null || !series[sel]) return t(touch.on ? 'chartTapTouch' : 'chartTap');
     const label = sectionLabel(series[sel], gran);
     const s = shares[sel];
     return s ? t('macroReadout', { label, p: pct(s.protein), c: pct(s.carbs), f: pct(s.fat) }) : t('macroNone', { label });

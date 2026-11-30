@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { touch } from '../lib/media.svelte';
   import { diffDays, labelIndexes } from '../lib/insightsRange';
   import { fmt, t } from '../lib/i18n';
   import { sectionLabel, sectionShort } from '../lib/sections';
@@ -40,7 +41,7 @@
   let sel = $state<number | null>(null);
   $effect(() => { series; sel = null; });
   const readout = $derived.by(() => {
-    if (sel == null || !series[sel]) return t('chartTap');
+    if (sel == null || !series[sel]) return t(touch.on ? 'chartTapTouch' : 'chartTap');
     const s = series[sel];
     const label = sectionLabel(s, gran);
     if (!s.logged_days) return t('barSectionNone', { label });

@@ -51,7 +51,8 @@
     <span class="ic" aria-hidden="true"><Icon name="trend" size={20} stroke={2.4} /></span>
     <span class="t">
       <span class="micro lab">{t('wtTileTitle')}</span>
-      <span class="when">{line}</span>
+      <!-- may wrap between "from when" and "change in 7 days", not inside them (a phone has no room for one line) -->
+      <span class="when">{#if week == null}{when}{:else}<span class="nw">{when}</span> · <span class="nw">{arrow(week)} {t('wtChange7', { d: signed(week) })}</span>{/if}</span>
       {#if body}<span class="when body">{body}</span>{/if}
     </span>
     <span class="val display" aria-hidden="true">{fmt1(latest.kg)}<small class="mono"> {t('kg')}</small></span>
@@ -72,7 +73,8 @@
   .ic { width: 40px; height: 40px; border-radius: 16px 16px 16px 6px; background: var(--stone); color: var(--green-text); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
   .lab { color: var(--quiet); }
-  .when { font-size: 13px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .when { font-size: 13px; color: var(--quiet); overflow-wrap: anywhere; }
+  .when .nw { white-space: nowrap; }
   .val { font-size: 28px; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
   .val small { font-size: 12px; letter-spacing: 0; font-weight: 500; }
   .invite { background: transparent; box-shadow: inset 0 0 0 2px var(--field-line); color: var(--quiet); }

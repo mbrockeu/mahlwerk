@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { touch } from '../lib/media.svelte';
   import { fmt, lang, t } from '../lib/i18n';
   import { dayLabel, monthLongOf } from '../lib/sections';
   import { dayOfMonth } from '../lib/date';
@@ -148,7 +149,7 @@
         <p class="ds">{@render mark(st, 16)}<span>{stateText(st)}</span>{#if kcalText(shown)}<span class="dk mono">{kcalText(shown)}</span>{/if}</p>
       </div>
       {#if sel && sel === shown}<button type="button" class="zoom" onclick={() => onopen(sel as string)}>{t('calOpen')}</button>{/if}
-    {:else}<p class="hint">{t('calHint')}</p>{/if}
+    {:else}<p class="hint">{t(touch.on ? 'calHintTouch' : 'calHint')}</p>{/if}
   </div>
 
   {#if mode === 'months'}

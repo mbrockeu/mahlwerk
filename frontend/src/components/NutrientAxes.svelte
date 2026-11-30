@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { touch } from '../lib/media.svelte';
   import { fmtAmount } from '../lib/nutrients.svelte';
   import { diffDays, labelIndexes } from '../lib/insightsRange';
   import { fmt, t } from '../lib/i18n';
@@ -99,7 +100,7 @@
           </li>
         {/each}
       </ul>
-    {:else}<p class="when mono">{t('nutCmpTap')}</p>{/if}
+    {:else}<p class="when mono">{t(touch.on ? 'nutCmpTapTouch' : 'nutCmpTap')}</p>{/if}
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <svg {width} height={H} viewBox="0 0 {width} {H}" role="group" aria-label="{aria}. {t('chartKeys')}" tabindex="0" onkeydown={key} onblur={() => (sel = null)}>

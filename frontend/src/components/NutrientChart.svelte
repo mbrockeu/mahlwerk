@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { touch } from '../lib/media.svelte';
   import { fmtAmount, QUIET_COVERAGE } from '../lib/nutrients.svelte';
   import { diffDays, labelIndexes } from '../lib/insightsRange';
   import { fmt, t } from '../lib/i18n';
@@ -54,7 +55,7 @@
   let sel = $state<number | null>(null);
   $effect(() => { series; sel = null; });
   const readout = $derived.by(() => {
-    if (sel == null || !series[sel]) return t('chartTapPoint');
+    if (sel == null || !series[sel]) return t(touch.on ? 'chartTapPointTouch' : 'chartTapPoint');
     const p = series[sel];
     const label = sectionLabel(p, gran);
     return known(p) ? t('nutReadout', { label, value: fmtV(p.average as number), cov: fmt(Math.round(p.coverage * 100)) }) : t('nutReadoutNone', { label });

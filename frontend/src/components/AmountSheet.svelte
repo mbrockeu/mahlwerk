@@ -19,7 +19,8 @@
   // svelte-ignore state_referenced_locally
   const replace = req.replace;  // this food takes the place of an entry's food
   const unit = (food?.unit ?? entry?.unit ?? 'g') as 'g' | 'ml';
-  const title = (food?.name ?? entry?.name) || '?';
+  // basic foods carry an English name too (as in the search list, FoodRow)
+  const title = ((lang === 'en' && food?.name_en) || (food?.name ?? entry?.name)) || '?';
   const brand = food?.brand ?? entry?.brand ?? null;
   // a Cookidoo recipe is stored as 100 g = 1 portion: here it is typed, shown and booked as portions
   const byPortion = isPortionFood(food) || isPortionEntry(entry);

@@ -37,6 +37,7 @@ const SCREENS = [
   { name: 'recipes', hash: '#/recipes', full: true },
   { name: 'weight', hash: '#/weight', full: true },
   { name: 'badges', hash: '#/badges', full: true },
+  { name: 'badges-from-today', hash: '#/', open: async (p) => { await p.locator('a[href="#/badges"]').first().click(); } },
   { name: 'profile', hash: '#/profile', full: true },
   ...['goals', 'look', 'diary', 'data', 'connections', 'account', 'about'].map((s) => ({ name: `profile-${s}`, hash: `#/profile/${s}`, full: true })),
   { name: 'sheet-add-recent', hash: '#/', open: async (p, l) => { await btn(p, t(l, 'addTo', { meal: t(l, 'lunch') })).click(); await dialog(p).getByRole('tab', { name: t(l, 'tabRecent') }).click(); } },

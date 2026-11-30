@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { touch } from '../lib/media.svelte';
   import { onMount, tick } from 'svelte';
   import GoalCalc from '../components/GoalCalc.svelte';
   import NameCard from '../components/NameCard.svelte';
@@ -498,7 +499,7 @@
                 aria-label={n < 0 ? t('gpMinusAria', { n: -n }) : t('gpPlusAria', { n })}>{n < 0 ? t('gpMinus', { n: -n }) : t('gpPlus', { n })}</button>
             {/each}
           </div>
-          <p class="hint">{t('gpScaleHint')}</p>
+          <p class="hint">{t(touch.on ? 'gpScaleHintTouch' : 'gpScaleHint')}</p>
           <p class="hint">{t('gpFromToday')}</p>
         </section>
 
@@ -564,7 +565,7 @@
             <div class="top">
               <span class="micro lab">{t('gpAltKcalLabel')}</span>
               <span class="amt">
-                <NumField class="wv" value={draft.altKcal} min={KCAL_LIMITS.min} max={KCAL_LIMITS.max} label={t('gpAltKcalAria')}
+                <NumField class="wv hit" value={draft.altKcal} min={KCAL_LIMITS.min} max={KCAL_LIMITS.max} label={t('gpAltKcalAria')}
                   onset={setAltKcal} onbad={() => (fieldError = 'altKcal')} /> {t('gpAltKcalUnit')}
               </span>
             </div>
@@ -603,7 +604,7 @@
           <div class="top">
             <span id="gp-water" class="micro lab"><Icon name="drop" size={14} stroke={2.4} />{t('waterTitle')}</span>
             <span class="amt">
-              <NumField class="wv" value={draft.water} min={WATER_LIMITS.min} max={WATER_LIMITS.max} label={t('gpWaterAria')} grouping={false}
+              <NumField class="wv hit" value={draft.water} min={WATER_LIMITS.min} max={WATER_LIMITS.max} label={t('gpWaterAria')} grouping={false}
                 onset={setWater} onbad={() => (fieldError = 'water')} /> ml
             </span>
           </div>
@@ -620,7 +621,7 @@
             <div class="chips">
               {#each glassList as g, i (i)}
                 <span class="gchip">
-                  <NumField class="gv" value={g} min={GLASS_LIMITS.min} max={GLASS_LIMITS.max} label={t('gpGlassAria', { n: g })} grouping={false}
+                  <NumField class="gv hit" value={g} min={GLASS_LIMITS.min} max={GLASS_LIMITS.max} label={t('gpGlassAria', { n: g })} grouping={false}
                     onset={(v) => setGlass(i, v)} onbad={() => (glassError = t('gpGlassBad', { min: GLASS_LIMITS.min, max: GLASS_LIMITS.max }))} /> ml
                   {#if glassList.length > 1}
                     <button type="button" class="gx" disabled={glassBusy} onclick={() => removeGlass(i)} aria-label={t('gpGlassRemove', { n: g })}>×</button>
@@ -644,7 +645,7 @@
           <div class="top">
             <span id="gp-steps" class="micro lab"><Icon name="steps" size={15} stroke={2.4} />{t('gpStepsTitle')}</span>
             <span class="amt">
-              <NumField class="wv" value={draft.steps} min={STEPS_LIMITS.min} max={STEPS_LIMITS.max} label={t('gpStepsAria')}
+              <NumField class="wv hit" value={draft.steps} min={STEPS_LIMITS.min} max={STEPS_LIMITS.max} label={t('gpStepsAria')}
                 onset={setSteps} onbad={() => (fieldError = 'steps')} /> {t('gpStepsUnit')}
             </span>
           </div>
@@ -1048,6 +1049,8 @@
   .batch { display: flex; flex-direction: column; gap: 10px; }
   .link { text-decoration: none; color: var(--text); background: var(--stone); }
   .stand { font-size: 14px; }
+  /* the links that stand alone on a line: a finger-sized target (they sat 18 px high right above each other) */
+  .stand > a:only-child { display: inline-block; padding: 12px 0; margin: -6px 0; }
   .other { width: 92px; min-height: 44px; padding: 0 14px; border-radius: 22px 22px 22px 8px; background: var(--paper); border: 2px solid var(--hairline); font-size: 16px; }
   .other:focus-visible { outline-offset: 0; border-color: var(--green-text); }
   .card .btn { min-height: 44px; }

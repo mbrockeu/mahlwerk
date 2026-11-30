@@ -42,4 +42,6 @@
   .ghost { visibility: hidden; white-space: pre; padding: 0 0.04em; }
   input { position: absolute; inset: 0; width: 100%; height: 100%; text-align: inherit; background: transparent; border: none; padding: 0; margin: 0; color: inherit; font: inherit; letter-spacing: inherit; border-radius: 8px; }
   input:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  /* small inline numbers: the field reaches past the number (a finger-sized target), the padding keeps the digits where they are */
+  .nf.hit input { inset: -10px -4px; width: auto; height: auto; padding: 10px 4px; }
 </style>

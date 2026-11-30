@@ -7,6 +7,7 @@ const poll = async (check, describe, timeout = 8000) => {
     await new Promise((r) => setTimeout(r, 100));
   }
 };
+// toContainText: non-breaking spaces (between a number and its unit) count as spaces
 const make = (loc, neg) => {
   const want = (ok) => (neg ? !ok : ok);
   const n = neg ? 'not ' : '';
@@ -14,7 +15,7 @@ const make = (loc, neg) => {
     toBeVisible: () => poll(async () => { const v = await loc.first().isVisible(); return { ok: want(v), got: v }; }, `${n}visible: ${loc}`),
     toHaveCount: (c) => poll(async () => { const k = await loc.count(); return { ok: want(k === c), got: k }; }, `${n}count ${c}: ${loc}`),
     toHaveAttr: (a, v) => poll(async () => { const x = await loc.first().getAttribute(a); return { ok: want(x === v), got: x }; }, `${n}attribute ${a}=${v}: ${loc}`),
-    toContainText: (s) => poll(async () => { const t = (await loc.first().innerText().catch(() => '')) ?? ''; return { ok: want(t.includes(s)), got: t }; }, `${n}text "${s}": ${loc}`),
+    toContainText: (s) => poll(async () => { const t = ((await loc.first().innerText().catch(() => '')) ?? '').replace(/\u00a0/g, ' '); return { ok: want(t.includes(s)), got: t }; }, `${n}text "${s}": ${loc}`),
   };
 };
 export const expect = (loc) => ({ ...make(loc, false), not: make(loc, true) });

@@ -28,12 +28,15 @@ setTitle();
 /** A view with unsaved work can hold navigation back: `block(target)` returns true to stop it (the hash is put back). */
 export const guard: { block: null | ((targetHash: string) => boolean) } = { block: null };
 let lastHash = location.hash;
+/** The hash shown before the current one (null right after loading): lets a page link back to where the person came from. */
+export const came = $state<{ from: string | null }>({ from: null });
 window.addEventListener('hashchange', () => {
   const route = parse();
   if (guard.block && route !== router.route && guard.block(location.hash)) {
     history.replaceState(null, '', lastHash || '#/');
     return;
   }
+  came.from = lastHash;
   lastHash = location.hash;
   const changed = route !== router.route;
   router.route = route;

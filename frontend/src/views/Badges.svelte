@@ -5,7 +5,7 @@
   import TickBar from '../components/TickBar.svelte';
   import { api, ApiError } from '../lib/api';
   import { fmtDate, t } from '../lib/i18n';
-  import { profileHref } from '../lib/router.svelte';
+  import { came, profileHref } from '../lib/router.svelte';
   import { ui } from '../lib/store.svelte';
   import type { BadgeCode, Badges } from '../lib/types';
 
@@ -39,10 +39,12 @@
   const progressText = (code: BadgeCode, p: { current: number; target: number }) => t(`badgeProg_${code}`, p);
   const label = (code: BadgeCode, p?: { current: number; target: number }) =>
     p ? t('badgeAriaOpen', { name: t(`badge_${code}`), progress: progressText(code, p) }) : t('badgeAriaEarned', { name: t(`badge_${code}`) });
+  // opened from the streak pill of the day view: back goes there, else to the settings section that holds the badges switch
+  const fromToday = came.from !== null && /^(#\/?)?(\?.*)?$/.test(came.from);
 </script>
 
 <div class="page">
-  <a class="backlink" href={profileHref('look')}><Icon name="left" size={20} />{t('gpGroupLook')}</a>
+  <a class="backlink" href={fromToday ? '#/' : profileHref('look')}><Icon name="left" size={20} />{fromToday ? t('navToday') : t('gpGroupLook')}</a>
   <div class="page-head">
     <h1>{t('badgesTitle')}</h1>
   </div>

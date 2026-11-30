@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { touch } from '../lib/media.svelte';
   import { labelIndexes } from '../lib/insightsRange';
   import { t } from '../lib/i18n';
 
@@ -34,7 +35,7 @@
 </script>
 
 <div bind:clientWidth={width} class="mb">
-  <p class="readout mono" aria-live="polite">{sel != null ? readouts[sel] : t('chartTap')}</p>
+  <p class="readout mono" aria-live="polite">{sel != null ? readouts[sel] : t(touch.on ? 'chartTapTouch' : 'chartTap')}</p>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <svg {width} {height} viewBox="0 0 {width} {height}" role="group" aria-label="{aria}. {t('chartKeys')}" tabindex="0" onkeydown={key} onblur={() => (sel = null)}>
     <path d="M0 {y(0)}H{width}" stroke="var(--hairline)" stroke-width="2" />

@@ -19,6 +19,7 @@ test('app: a basic food from the catalogue on the device, found and added', { sk
     const sheet = page.getByRole('dialog');
     await sheet.getByRole('searchbox', { name: 'Name, brand or barcode' }).fill('Haferfl');
     await sheet.getByRole('button', { name: /Oat flakes/ }).click(); // the English name in an English interface
+    await expect(page.getByRole('dialog').getByText('Oat flakes', { exact: true })).toBeVisible(); // the amount sheet keeps the English name
     await page.getByRole('button', { name: 'g', exact: true }).click(); // basic foods start with their typical piece (here: a portion)
     await page.getByLabel('Amount (g)').fill('50');
     await page.getByRole('button', { name: 'Add to diary' }).click();

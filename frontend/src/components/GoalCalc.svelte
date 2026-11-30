@@ -87,7 +87,7 @@
 
     <p class="note">{t('gpCalcLocal')}</p>
     <p class="note">{t('gpCalcNote')}</p>
-    <section class="result on-dark" aria-live="polite">
+    <section class="result on-dark" class:pinned={!!result} aria-live="polite">
       {#if result}
         <div class="nums">
           <span><span class="micro">{t('gpBmr')}</span> <b class="mono">{fmt(result.bmr)}</b></span>
@@ -122,7 +122,9 @@
   .act .f { font-size: 13px; font-weight: 600; flex-shrink: 0; }
   .act.on { background: var(--sel-bg); color: var(--sel-fg); }
   .act.on small { color: var(--sel-fg); opacity: 0.85; }
-  .result { position: sticky; bottom: 0; z-index: 2; background: var(--green); color: #fff; border-radius: 28px 28px 28px 8px; padding: 14px 18px 14px 20px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -6px 18px rgba(23, 33, 28, 0.18); --focus: var(--lime); }
+  /* only a suggestion stays pinned to the bottom while scrolling; the "enter your details" note stays in place (it covered the choices) */
+  .result.pinned { position: sticky; bottom: 0; z-index: 2; }
+  .result { background: var(--green); color: #fff; border-radius: 28px 28px 28px 8px; padding: 14px 18px 14px 20px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -6px 18px rgba(23, 33, 28, 0.18); --focus: var(--lime); }
   .nums { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
   .nums b { font-size: 15px; font-weight: 600; }
   .goalrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

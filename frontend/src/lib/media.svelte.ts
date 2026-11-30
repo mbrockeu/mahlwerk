@@ -11,3 +11,6 @@ export const wide = media('(min-width: 1280px)');
 
 /** Phone layout: below the 900 px where the wide page and dialogs start. */
 export const phone = media('(max-width: 899px)');
+
+/** No mouse (phone, tablet): hints name only tapping, not hovering or arrow keys. */
+export const touch = media('(hover: none)');
