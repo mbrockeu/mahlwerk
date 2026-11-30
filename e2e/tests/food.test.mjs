@@ -14,7 +14,7 @@ test('own food: create with nutrients, set piece and drink flag, find it in sear
     await page.getByRole('button', { name: 'New product' }).click();
     const editor = page.getByRole('dialog');
     await editor.getByLabel('Name', { exact: true }).fill('Smoke Juice');
-    await editor.getByLabel(/^Values per 100/).selectOption('ml');
+    await editor.getByRole('combobox', { name: /^Unit/ }).selectOption('ml');
     await editor.getByLabel('Energy (kcal)').fill('45');
     await editor.getByLabel('Protein (g)').fill('0.5');
     await editor.getByLabel('Carbohydrates (g)').fill('10');

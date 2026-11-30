@@ -18,11 +18,11 @@ test('weight: enter today, chart period chips switch the chart', async () => {
     await page.getByRole('textbox').first().fill('78.4');
     await page.getByRole('button', { name: 'Save weight' }).click();
     await expect(page.getByText('78.4 kg', { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole('img', { name: 'Weight, last 90 days' })).toBeVisible();
+    await expect(page.getByText('Weight, last 90 days', { exact: true })).toBeVisible();
     const chips = page.getByRole('group', { name: 'Time range' });
     for (const [chip, label] of [['30 days', 'Weight, last 30 days'], ['Year', 'Weight, last 365 days'], ['All', 'Weight, all values'], ['90 days', 'Weight, last 90 days']]) {
       await chips.getByRole('button', { name: chip }).click();
-      await expect(page.getByRole('img', { name: label })).toBeVisible();
+      await expect(page.getByText(label, { exact: true })).toBeVisible();
     }
     const points = await api('GET', 'weights?days=90');
     assert.equal(points.find((p) => p.day === today())?.kg, 78.4);

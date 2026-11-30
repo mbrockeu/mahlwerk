@@ -18,8 +18,13 @@ export async function launch() {
     const context = await browser.newContext(CONTEXT);
     await context.addInitScript({ content: readFileSync(new URL('./app/init.js', import.meta.url), 'utf8') });
     const helper = await context.newPage();
-    await helper.goto('/');
-    await helper.waitForFunction(() => typeof window.mahlwerkLocal === 'function', null, { timeout: 15000 });
+    try {
+      await helper.goto('/');
+      await helper.waitForFunction(() => typeof window.mahlwerkLocal === 'function', null, { timeout: 15000 });
+    } catch (err) { // close the browser, else the test file never ends (after() has no browser to close)
+      await browser.close();
+      throw new Error(`the app did not start (is @sqlite.org/sqlite-wasm installed? cd e2e && npm ci): ${err.message}`);
+    }
     shared = { context, helper };
   }
   return browser;
@@ -66,6 +71,8 @@ export async function newPage(browser, { cookies, moments = true } = {}) {
   page.setDefaultTimeout(8000);
   // a new badge covers the screen with a dialog: click it away wherever it turns up (the badge test turns this off)
   if (moments) await page.addLocatorHandler(page.getByRole('button', { name: 'Continue', exact: true }), (b) => b.click());
+  // the welcome sheet (daily goal suggestion) after a first sign-in: skip it wherever it turns up
+  await page.addLocatorHandler(page.getByRole('button', { name: 'Skip for now', exact: true }), (b) => b.click());
   return { page, context, problems };
 }
 
