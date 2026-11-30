@@ -1,6 +1,7 @@
 // UI audit, not a pass/fail test: visit every view and the main sheets in 8 variants (phone / desktop, de / en, light / dark),
 // keep a screenshot of each and run layout checks in the page plus axe-core. Findings go to $MW_AUDIT_OUT/findings.json.
-// Run: MAHLWERK_DEMO_DATA=1 MW_AUDIT_OUT=/tmp/mw-audit e2e/run.sh ts audit/visual.audit.mjs   (or `app` for the app build)
+// Run: MAHLWERK_DEMO_DATA=1 MW_AUDIT_OUT=/tmp/mw-audit e2e/run.sh ts audit/visual.audit.mjs (web build only; the app build is not wired up)
+// MW_AUDIT_VARIANTS=phone-de-light,... limits the variants, MW_AUDIT_DSF=2 sharper phone shots, MW_AUDIT_FRESH=1 a first start (no demo data, tour not seen).
 import { test, before, after } from 'node:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -40,7 +41,9 @@ const SCREENS = [
   ...['goals', 'look', 'diary', 'data', 'connections', 'account', 'about'].map((s) => ({ name: `profile-${s}`, hash: `#/profile/${s}`, full: true })),
   { name: 'sheet-add-recent', hash: '#/', open: async (p, l) => { await btn(p, t(l, 'addTo', { meal: t(l, 'lunch') })).click(); await dialog(p).getByRole('tab', { name: t(l, 'tabRecent') }).click(); } },
   { name: 'sheet-add-search', hash: '#/', open: async (p, l) => { await btn(p, t(l, 'addTo', { meal: t(l, 'lunch') })).click(); await dialog(p).getByRole('tab', { name: t(l, 'tabSearch') }).click(); await dialog(p).getByRole('searchbox').fill('Joghurt'); } },
-  { name: 'sheet-amount', hash: '#/', open: async (p, l) => { await btn(p, t(l, 'addTo', { meal: t(l, 'lunch') })).click(); await dialog(p).getByRole('tab', { name: t(l, 'tabRecent') }).click(); await dialog(p).locator('button').filter({ hasText: /(zuletzt|last) [0-9]/i }).first().click(); } },
+  { name: 'sheet-amount', hash: '#/', open: async (p, l) => { await btn(p, t(l, 'addTo', { meal: t(l, 'lunch') })).click(); await dialog(p).getByRole('tab', { name: t(l, 'tabRecent') }).click(); await dialog(p).locator('button').filter({ hasText: /(zuletzt|last) [0-9][0-9,.]* ?(g|ml)\b/i }).first().click(); } },
+  { name: 'sheet-add-empty', hash: '#/', open: async (p, l) => { await btn(p, t(l, 'addTo', { meal: t(l, 'lunch') })).click(); } },
+  { name: 'sheet-scan-button', hash: '#/', open: async (p, l) => { await p.getByRole('button', { name: t(l, 'navScan') }).first().click(); } },
   { name: 'sheet-workout', hash: '#/', open: async (p, l) => { await btn(p, t(l, 'actAddWorkout')).click(); } },
   { name: 'sheet-help', hash: '#/', open: async (p, l) => {
     const direct = p.getByRole('button', { name: t(l, 'hlpOpen'), exact: true });
@@ -155,6 +158,7 @@ function inPage(phone) {
 let browser; const api = apiClient();
 before(async () => {
   browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--disable-gpu', '--no-sandbox'], headless: true });
+  if (process.env.MW_AUDIT_FRESH) return; // first start: welcome sheet, tour, empty diary
   await api('PATCH', 'me/settings', { tour_seen: true });
   if (!APP) await api('POST', 'me/demo-data', { days: 45 }).catch((e) => console.log('# demo data:', e.message));
 });
@@ -189,9 +193,11 @@ test('UI audit: all views and sheets in 8 variants', { timeout: 30 * 60_000 }, a
         await page.evaluate(AXE);
         const axe = await page.evaluate(async () => {
           const ctx = document.querySelector('[role="dialog"]') ? [...document.querySelectorAll('[role="dialog"]')].pop() : document;
-          const r = await window.axe.run(ctx, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] });
+          const r = await window.axe.run(ctx, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'], resultTypes: ['violations', 'incomplete'] });
+          window.__axeIncomplete = r.incomplete.filter((x) => x.id === 'color-contrast').reduce((n, x) => n + x.nodes.length, 0);
           return r.violations.map((x) => ({ id: x.id, impact: x.impact, help: x.help, nodes: x.nodes.slice(0, 8).map((n) => ({ target: n.target.join(' '), summary: (n.failureSummary || '').split('\n').slice(1, 2).join(' ').slice(0, 160), html: n.html.slice(0, 120) })) }));
         });
+        checks.contrastUndetermined = await page.evaluate(() => window.__axeIncomplete);
         for (const a of axe) checks.findings.push({ kind: `axe:${a.id}`, impact: a.impact, sel: a.nodes.map((n) => n.target).join(' | ').slice(0, 300), text: a.help, nodes: a.nodes, rect: null });
       } catch (e) { error = error ?? `checks: ${e.message.split('\n')[0]}`; }
       const shot = `shots/${id}--${s.name}.png`;
@@ -206,7 +212,7 @@ test('UI audit: all views and sheets in 8 variants', { timeout: 30 * 60_000 }, a
           if (i) shots.push(f);
         }
       } else await page.screenshot({ path: `${OUT}/${shot}`, fullPage: !!s.full }).catch(() => {});
-      results.push({ variant: id, ...v, screen: s.name, shot, shots, error, problems, dialog: checks.dialog, findings: checks.findings });
+      results.push({ variant: id, ...v, screen: s.name, shot, shots, error, problems, dialog: checks.dialog, contrastUndetermined: checks.contrastUndetermined ?? null, findings: checks.findings });
       console.log(`# ${id} ${s.name}: ${checks.findings.length} findings${error ? ` ERROR ${error}` : ''}${problems.length ? ` problems ${problems.length}` : ''}`);
       await page.close();
     }

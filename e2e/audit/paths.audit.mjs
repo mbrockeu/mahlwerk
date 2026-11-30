@@ -15,10 +15,12 @@ const t = (key, args = {}) => de[key].replace(/\{(\w+)\}/g, (_, k) => args[k] ??
 /** Counts what the user does: taps, typing, scrolling to reach the next control (the control was not on screen). */
 function recorder(page, flow) {
   const steps = [];
+  // reachable without scrolling: inside the viewport AND really hit at its centre (not under the fixed bottom bar)
   const onScreen = async (loc) => {
     const box = await loc.boundingBox();
     const vp = page.viewportSize();
-    return !!box && box.y >= 0 && box.y + box.height <= vp.height;
+    if (!box || box.y < 0 || box.y + box.height > vp.height) return false;
+    return loc.evaluate((el, [x, y]) => { const top = document.elementFromPoint(x, y); return !!top && (el === top || el.contains(top)); }, [box.x + box.width / 2, box.y + box.height / 2]);
   };
   const note = async (kind, loc, what) => {
     await loc.waitFor({ state: 'visible' });
@@ -49,6 +51,24 @@ const FLOWS = [
       await r.tap(dialog(p).locator('button').filter({ hasText: /kcal/ }).first(), 'erster Treffer');
       await pickGrams(r, p);
       await r.type(amountField(p), '150', 'Menge');
+      await r.tap(btn(dialog(p), t('saveToDiary')), 'Eintragen');
+    } },
+  { name: 'suchen-ueber-scanknopf', title: 'Wie oben, aber über den Scan-Knopf unten (Mahlzeit nach Uhrzeit)', needed: 4,
+    why: 'Suchbegriff, Treffer, Menge, Bestätigen (Mahlzeit passt zur Uhrzeit)',
+    run: async (r, p) => {
+      await r.tap(p.getByRole('button', { name: t('navScan') }).first(), 'Scan-Knopf');
+      await r.tap(dialog(p).getByRole('tab', { name: t('tabSearch') }), 'Reiter Suchen');
+      await r.type(dialog(p).getByRole('searchbox'), 'Joghurt', 'Suche');
+      await r.tap(dialog(p).locator('button').filter({ hasText: /kcal/ }).first(), 'erster Treffer');
+      await pickGrams(r, p);
+      await r.type(amountField(p), '150', 'Menge');
+      await r.tap(btn(dialog(p), t('saveToDiary')), 'Eintragen');
+    } },
+  { name: 'zuletzt-ueber-scanknopf', title: 'Zuletzt Gegessenes über den Scan-Knopf unten', needed: 2, why: 'Lebensmittel, Bestätigen (Mahlzeit nach Uhrzeit)',
+    run: async (r, p) => {
+      await r.tap(p.getByRole('button', { name: t('navScan') }).first(), 'Scan-Knopf');
+      await r.tap(dialog(p).getByRole('tab', { name: t('tabRecent') }), 'Reiter Zuletzt');
+      await r.tap(dialog(p).locator('button').filter({ hasText: /zuletzt [0-9]/ }).first(), 'Lebensmittel');
       await r.tap(btn(dialog(p), t('saveToDiary')), 'Eintragen');
     } },
   { name: 'zuletzt-eintragen', title: 'Zuletzt gegessenes Lebensmittel noch einmal eintragen (Mittagessen)', needed: 3,
@@ -101,6 +121,15 @@ const FLOWS = [
       await r.type(d.locator('input').filter({ hasNot: p.locator('[type=hidden]') }).first(), '30', 'Dauer');
       await r.tap(d.getByRole('button', { name: new RegExp(`^(${t('save')}|Hinzufügen|Eintragen)`) }).last(), 'Speichern');
     } },
+  { name: 'tagesziel-wegtippen', title: 'Tagesziel ändern, Tastatur durch Wegtippen schließen: erscheint Speichern?', needed: 3, why: 'Ort finden, Wert, Bestätigen',
+    run: async (r, p) => {
+      await r.tap(p.getByRole('button', { name: t('menuOpen'), exact: true }).first(), 'Menü (Avatar)');
+      await r.tap(p.getByRole('menuitem', { name: new RegExp(t('navProfile')) }).first(), 'Ziele & Profil');
+      await r.tap(p.getByRole('link', { name: new RegExp(`^${t('gpGroupGoals')}`) }).or(p.getByRole('button', { name: new RegExp(`^${t('gpGroupGoals')}`) })).first(), 'Ziele');
+      await r.type(p.getByRole('textbox', { name: /kcal/i }).or(p.getByRole('spinbutton', { name: /kcal/i })).first(), '2300', 'kcal');
+      await r.tap(p.getByRole('heading', { level: 1 }).first(), 'woanders hintippen (Tastatur zu)');
+      await r.tap(p.getByRole('button', { name: new RegExp(`^${t('save')}`) }).first(), 'Speichern');
+    } },
   { name: 'tagesziel', title: 'Tagesziel (kcal) ändern', needed: 3, why: 'Ort finden, Wert, Bestätigen',
     run: async (r, p) => {
       await r.tap(p.getByRole('button', { name: t('menuOpen'), exact: true }).first(), 'Menü (Avatar)');
@@ -130,7 +159,8 @@ test('UI audit: click paths of the everyday tasks', { timeout: 15 * 60_000 }, as
     const r = recorder(page, f.name);
     let error = null;
     try {
-      await page.goto('/#/'); await page.waitForLoadState('networkidle');
+      await page.goto('/#/'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(500);
+      if (process.env.MW_PATHS_CLOSE_WEEK) { const x = page.locator('section').filter({ hasText: /Wochenbilanz/i }).getByRole('button').first(); if (await x.isVisible().catch(() => false)) await x.click(); await page.waitForTimeout(800); }
       await f.run(r, page);
       await page.waitForTimeout(400);
     } catch (e) { error = e.message.split('\n')[0]; }
@@ -141,5 +171,5 @@ test('UI audit: click paths of the everyday tasks', { timeout: 15 * 60_000 }, as
     await page.close();
   }
   await context.close();
-  writeFileSync(`${OUT}/paths.json`, JSON.stringify(results, null, 1));
+  writeFileSync(`${OUT}/${process.env.MW_PATHS_CLOSE_WEEK ? 'paths-ohne-wochenbilanz' : 'paths'}.json`, JSON.stringify(results, null, 1));
 });
