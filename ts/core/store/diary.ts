@@ -112,6 +112,28 @@ export async function recentFoods(db: Db, userId: number, limit: number): Promis
     + 'WHERE e.id IN (SELECT MAX(id) FROM diary_entry WHERE user_id = ? AND food_id IS NOT NULL GROUP BY food_id) ORDER BY e.id DESC LIMIT ?', [userId, limit]) as any;
 }
 
+/** Text for a search that ignores case, umlauts and accents: "Müsli" and "muesli"/"musli" meet as "musli"/"muesli" do (ß becomes ss). */
+export const foldText = (text: string): string => text.toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
+
+/** Every food this user has ever logged whose name or brand holds all words of `query`, most recently used first, with the amount
+ * and meal of that last entry (the search of the "Recent" tab: not cut to the last few foods, not ordered by meal). */
+export async function searchRecentFoods(db: Db, userId: number, query: string, limit: number): Promise<{ food_id: number; amount: number; meal: string }[]> {
+  const words = foldText(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const rows = await db.all('SELECT e.food_id, e.amount, e.meal, json_extract(f.data, \'$.name\', \'$.brand\') AS nb FROM diary_entry e '
+    + 'JOIN food f ON f.id = e.food_id AND f.found = 1 '
+    + 'WHERE e.id IN (SELECT MAX(id) FROM diary_entry WHERE user_id = ? AND food_id IS NOT NULL GROUP BY food_id) ORDER BY e.id DESC', [userId]);
+  const out: { food_id: number; amount: number; meal: string }[] = [];
+  for (const r of rows) {
+    const [name, brand] = JSON.parse(r.nb ?? '[]') as [string | null, string | null];
+    const haystack = foldText([name, brand].filter(Boolean).join(' '));
+    if (words.every((w) => haystack.includes(w))) out.push({ food_id: r.food_id, amount: r.amount, meal: r.meal });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 /** Entries of one meal type from `first` on (day, then entry id) that name a food which still exists: `{day, food_id, amount}`. */
 export async function mealRowsSince(db: Db, userId: number, meal: string, first: string): Promise<{ day: string; food_id: number; amount: number }[]> {
   return db.all('SELECT e.day, e.food_id, e.amount FROM diary_entry e JOIN food f ON f.id = e.food_id AND f.found = 1 '

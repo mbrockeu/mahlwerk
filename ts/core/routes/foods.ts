@@ -12,7 +12,7 @@ import { foodDrink, foodIn, foodPiece, type Food, type RecentFood } from '../mod
 import { validGtin, scale, r1 } from '../nutrition.ts';
 import { fetchProduct, UpstreamError } from '../off.ts';
 import { needEdit } from '../ownership.ts';
-import { mealRowsSince, recentFoods } from '../store/diary.ts';
+import { mealRowsSince, recentFoods, searchRecentFoods } from '../store/diary.ts';
 import {
   clearFoodImage, deleteFood, getFood, getFoodByCode, getFoods, listFoods, putFood, setFoodDrink, setFoodPiece, updateFood,
   type FoodRow,
@@ -132,11 +132,16 @@ export const routes: Route[] = [
   }),
 
   route('GET', '/api/v1/foods/recent', async (req): Promise<RecentFood[]> => {
-    const q = parse(z.object({ limit: pyInt().pipe(z.number().min(1).max(200)).default(20), meal: mealSchema.optional() }), queryObject(req.query), 'query');
+    const q = parse(z.object({
+      limit: pyInt().pipe(z.number().min(1).max(200)).default(20), meal: mealSchema.optional(), q: z.string().max(200).default(''),
+    }), queryObject(req.query), 'query');
     const { db } = req.ctx;
     const uid = req.user!.id;
-    let items = await recentFoods(db, uid, q.meal === undefined ? q.limit : Math.max(q.limit, FIT_POOL));
-    if (q.meal !== undefined) {
+    // with a search: everything this person ever logged that matches, most recently used first (the meal does not reorder it)
+    const searching = q.q.trim() !== '';
+    let items = searching ? await searchRecentFoods(db, uid, q.q, q.limit)
+      : await recentFoods(db, uid, q.meal === undefined ? q.limit : Math.max(q.limit, FIT_POOL));
+    if (q.meal !== undefined && !searching) {
       const now = today();
       const scores = fitScores(await mealRowsSince(db, uid, q.meal, windowStart(now)), now);
       const byFood = new Set(items.map((i) => i.food_id));

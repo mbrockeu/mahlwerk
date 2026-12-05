@@ -38,7 +38,7 @@ const en = {
   unknownBarcode: 'Not found yet. Add it once and it stays available.',
   emptyBarcode: 'Open Food Facts has this barcode, but no name and no nutrition facts yet.',
   searchPlaceholder: 'Name, brand or barcode', noResults: 'Nothing found.', showMoreResults: 'Show {n} more', newProduct: 'New product',
-  noRecent: 'Nothing logged yet. Scan or search for a product first.', searching: 'Searching …',
+  noRecent: 'Nothing logged yet. Scan or search for a product first.', recentSearch: 'Search what you have logged', recentNoHit: 'Nothing you have logged matches “{q}”.', recentSearchAll: 'Search everywhere', searching: 'Searching …',
   lastTime: 'last {amount}', yourProducts: 'Your products', basicFoods: 'Basic foods', moreProducts: 'More products',
 
   // pieces ("2 × slice"): the label of a piece is typed by the person
@@ -848,7 +848,7 @@ const de: Record<Key, string> = {
   unknownBarcode: 'Noch nicht bekannt. Einmal anlegen, dann ist es dauerhaft vorhanden.',
   emptyBarcode: 'Open Food Facts kennt den Barcode, hat aber weder Namen noch Nährwerte.',
   searchPlaceholder: 'Name, Marke oder Barcode', noResults: 'Nichts gefunden.', showMoreResults: '{n} weitere anzeigen', newProduct: 'Neues Produkt',
-  noRecent: 'Noch nichts eingetragen. Scanne oder suche zuerst ein Produkt.', searching: 'Suche …',
+  noRecent: 'Noch nichts eingetragen. Scanne oder suche zuerst ein Produkt.', recentSearch: 'In deinen Lebensmitteln suchen', recentNoHit: 'Nichts von dem, was du eingetragen hast, passt zu „{q}“.', recentSearchAll: 'Überall suchen', searching: 'Suche …',
   lastTime: 'zuletzt {amount}', yourProducts: 'Deine Produkte', basicFoods: 'Grundnahrungsmittel', moreProducts: 'Weitere Produkte',
 
   // Stück („2 × Scheibe“): die Bezeichnung tippt die Person selbst

@@ -14,6 +14,7 @@ const make = (loc, neg) => {
   return {
     toBeVisible: () => poll(async () => { const v = await loc.first().isVisible(); return { ok: want(v), got: v }; }, `${n}visible: ${loc}`),
     toHaveCount: (c) => poll(async () => { const k = await loc.count(); return { ok: want(k === c), got: k }; }, `${n}count ${c}: ${loc}`),
+    toHaveValue: (v) => poll(async () => { const x = await loc.first().inputValue(); return { ok: want(x === v), got: x }; }, `${n}value ${v}: ${loc}`),
     toHaveAttr: (a, v) => poll(async () => { const x = await loc.first().getAttribute(a); return { ok: want(x === v), got: x }; }, `${n}attribute ${a}=${v}: ${loc}`),
     toContainText: (s) => poll(async () => { const t = ((await loc.first().innerText().catch(() => '')) ?? '').replace(/\u00a0/g, ' '); return { ok: want(t.includes(s)), got: t }; }, `${n}text "${s}": ${loc}`),
   };

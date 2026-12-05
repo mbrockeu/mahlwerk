@@ -110,7 +110,8 @@ export const api = {
   food: (id: number) => request<Food>('GET', `foods/${id}`),
   foods: (query = '', limit = 50, filter: { source?: Food['source']; exclude?: Food['source'][] } = {}) =>
     request<Food[]>('GET', `foods${q({ q: query, limit, source: filter.source })}${(filter.exclude ?? []).map((s) => `&exclude_source=${s}`).join('')}`),
-  recent: (limit = 20, meal?: Meal) => request<RecentFood[]>('GET', `foods/recent${q({ limit, meal })}`),
+  /** The foods logged last (fitting `meal` first); with `query`: every food ever logged that matches, most recently used first. */
+  recent: (limit = 20, meal?: Meal, query?: string) => request<RecentFood[]>('GET', `foods/recent${q({ limit, meal, q: query?.trim() || undefined })}`),
   combos: (meal: Meal) => request<Combo[]>('GET', `foods/combos${q({ meal })}`),
   createFood: (food: FoodIn) => request<Food>('POST', 'foods', food),
   updateFood: (id: number, food: FoodIn) => request<Food>('PUT', `foods/${id}`, food),

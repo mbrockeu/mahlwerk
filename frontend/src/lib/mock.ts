@@ -1621,6 +1621,13 @@ export async function mockRequest(method: string, path: string, body?: unknown, 
       seen.add(e.food_id);
       out.push({ food, last_amount: e.amount, last_meal: e.meal });
     }
+    // a search (the "Recent" tab): every food ever logged that matches, newest use first, not reordered by meal
+    const fold = (x: string) => x.toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
+    const words = fold(url.searchParams.get('q') ?? '').split(/\s+/).filter(Boolean);
+    if (words.length) {
+      const hits = out.filter((o) => { const h = fold(`${o.food.name ?? ''} ${o.food.brand ?? ''}`); return words.every((w) => h.includes(w)); });
+      return clone(hits.slice(0, Number(url.searchParams.get('limit') ?? 20)));
+    }
     const meal = url.searchParams.get('meal') as Meal | null;
     if (meal) {
       // fits this meal first: foods eaten in it, the most often (and the most recently) first, with the amount of the last time in it

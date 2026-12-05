@@ -7,6 +7,7 @@
   import FoodRow from './FoodRow.svelte';
   import FoodSearch from './FoodSearch.svelte';
   import Icon from './Icon.svelte';
+  import SearchField from './SearchField.svelte';
   import ComboPick from './ComboPick.svelte';
   import CookidooPane from './CookidooPane.svelte';
   import MealPhoto from './MealPhoto.svelte';
@@ -49,6 +50,25 @@
     recent = list;
     combos = found;
   }
+
+  // the search of the Recent tab: everything this person ever logged (not only the list above, not ordered by meal)
+  let recentQuery = $state('');
+  let recentHits = $state<RecentFood[] | null>(null);
+  let recentHitToken = 0;
+  let recentTimer: number | undefined;
+  $effect(() => {
+    const text = recentQuery.trim();
+    clearTimeout(recentTimer);
+    const mine = ++recentHitToken;
+    if (!text) { recentHits = null; return; }
+    recentHits = null;
+    recentTimer = window.setTimeout(async () => {
+      const list = await api.recent(50, undefined, text).catch(() => [] as RecentFood[]);
+      if (mine === recentHitToken) recentHits = list;
+    }, 200);
+  });
+  const lastText = (r: RecentFood) => t('lastTime', { amount: isPortionFood(r.food) ? portionsText(r.last_amount / PORTION_GRAMS) : `${r.last_amount} ${r.food.unit}` });
+  const searchEverywhere = () => { query = recentQuery.trim(); tab = 'search'; };
 
   // templates
   let templates = $state<Template[] | null>(null);
@@ -207,6 +227,21 @@
       {:else if recent.length === 0}
         <p class="note">{t('noRecent')}</p>
       {:else}
+        <SearchField bind:value={recentQuery} placeholder={t('recentSearch')} />
+        {#if recentQuery.trim()}
+          {#if recentHits === null}
+            <p class="note">{t('searching')}</p>
+          {:else if recentHits.length === 0}
+            <p class="note">{t('recentNoHit', { q: recentQuery.trim() })}</p>
+            <button type="button" class="btn ghost everywhere" onclick={searchEverywhere}>{t('recentSearchAll')}</button>
+          {:else}
+            <ul class="rows">
+              {#each recentHits as r (r.food.id)}
+                <FoodRow food={r.food} extra={lastText(r)} onpick={(f) => pick(f, r.last_amount)} />
+              {/each}
+            </ul>
+          {/if}
+        {:else}
         {#if combos.length}
           <h3 class="sub">{t('comboHeading')}</h3>
           {#if comboError}<p class="note warn" role="alert">{comboError}</p>{/if}
@@ -225,9 +260,10 @@
         {/if}
         <ul class="rows">
           {#each recent as r (r.food.id)}
-            <FoodRow food={r.food} extra={t('lastTime', { amount: isPortionFood(r.food) ? portionsText(r.last_amount / PORTION_GRAMS) : `${r.last_amount} ${r.food.unit}` })} onpick={(f) => pick(f, r.last_amount)} />
+            <FoodRow food={r.food} extra={lastText(r)} onpick={(f) => pick(f, r.last_amount)} />
           {/each}
         </ul>
+        {/if}
       {/if}
     {:else if tab === 'templates'}
       {#if templateError}<p class="note warn" role="alert">{templateError}</p>{/if}
@@ -277,6 +313,7 @@
 {/snippet}
 
 <style>
+  .everywhere { align-self: flex-start; margin-top: 4px; }
   .meals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0; }
   .meals .chip { justify-content: center; }
   .tabs { display: flex; background: var(--paper); border-radius: 26px; padding: 4px; gap: 2px; flex-shrink: 0; }

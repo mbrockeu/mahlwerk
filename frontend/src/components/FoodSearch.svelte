@@ -62,8 +62,10 @@
   onDestroy(() => { catalogToken += 1; catalogRequest?.abort(); clearTimeout(timer); });
   if (!ui.me) void loadMe();
 
+  let lastRun: string | null = null;
   async function runSearch() {
     const mine = ++searchToken;
+    lastRun = query.trim();
     void runCatalog();
     searching = true;
     try {
@@ -78,17 +80,19 @@
       if (mine === searchToken) searching = false;
     }
   }
-  function onInput() { clearTimeout(timer); timer = window.setTimeout(runSearch, 200); }
-
-  // the first look (the newest products) happens once, when the search is shown for the first time
+  // the first look (the newest products) happens once, when the search is shown for the first time; after that every change of the
+  // text searches again after a short pause, typed here or handed over from outside (e.g. "Search everywhere" in the Recent tab)
   let started = false;
   $effect(() => {
-    if (active && !started) { started = true; void runSearch(); }
+    const text = query.trim();
+    if (!active) return;
+    if (!started) { started = true; void runSearch(); return; }
+    if (text !== lastRun) { clearTimeout(timer); timer = window.setTimeout(runSearch, 200); }
   });
 </script>
 
 <div class="search">
-<SearchField bind:value={query} oninput={onInput} />
+<SearchField bind:value={query} />
 {#if onnew}<button class="btn lime" onclick={onnew}>{t('newProduct')}</button>{/if}
 {#if searchError}<p class="note warn">{searchError}</p>{/if}
 {#if results.length}
