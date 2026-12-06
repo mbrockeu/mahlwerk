@@ -498,6 +498,8 @@ export interface Section {
   in_range_days: number;
   over_days: number;
   under_days: number;
+  /** kcal of each meal per logged day of the section (null without logged days); missing from an older server. */
+  meals?: Record<Meal, number | null>;
 }
 
 type CalendarState = 'none' | 'under' | 'in_range' | 'over' | 'no_goal';

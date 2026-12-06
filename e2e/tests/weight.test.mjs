@@ -14,7 +14,7 @@ after(() => browser.close());
 test('weight: enter today, chart period chips switch the chart', async () => {
   await withPage(browser, 'weight', async (page) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Weight' }).click();
+    await page.getByRole('link', { name: 'Weight', exact: true }).click(); // exact: the weight tile of the day view is a link too
     await page.getByRole('textbox').first().fill('78.4');
     await page.getByRole('button', { name: 'Save weight' }).click();
     await expect(page.getByText('78.4 kg', { exact: true }).first()).toBeVisible();

@@ -1,6 +1,7 @@
 // Long-range analysis on top of the daily totals (analysis.py): series per day/week/month, comparison with the period
 // before, calendar states, nutrient curves and the estimated real energy expenditure. Pure functions of loaded data.
 import { addDays, daysBetween, weekday } from './dates.ts';
+import { MEALS } from './models/common.ts';
 import { isoWeek, monthDays } from './calendar.ts';
 import { kcalOn, type Timeline, goalOn } from './goals.ts';
 import * as nutrients from './nutrients.ts';
@@ -91,6 +92,7 @@ export function buildSeries(
   first: string, last: string, granularity: string, totals: Totals, logged: Set<string>, water: Record<string, number>,
   weightByDay: Record<string, number>, tl: Timeline | null, bonus: Record<string, number> = {},
   activity: Record<string, ActivityRow> = {}, workoutMinutes: Record<string, number> = {},
+  mealsByDay: Record<string, Record<string, number>> | null = null,
 ): Record<string, any>[] {
   const has = (o: object, k: string) => Object.hasOwn(o, k);
   const result = [];
@@ -108,6 +110,8 @@ export function buildSeries(
     item.steps = steps.length ? roundHalfEven(mean(steps)) : null;
     item.active_kcal = energy.length ? roundHalfEven(mean(energy)) : null;
     item.workout_minutes = r(pySum(days.map((d) => workoutMinutes[d] ?? 0)));
+    // kcal of each meal per logged day of the bucket (the meals card shows them as stacked bars over time)
+    if (mealsByDay) item.meals = Object.fromEntries(MEALS.map((m) => [m, got.length ? r(mean(got.map((d) => mealsByDay[d]?.[m] ?? 0))) : null]));
     item.goal_kcal = tl && got.length ? r(mean(got.map((d) => kcalOn(tl, bonus, d)!)))
       : tl ? goalOn(tl, days.at(-1)!).kcal : null;
     const counts = { in: 0, over: 0, under: 0 };

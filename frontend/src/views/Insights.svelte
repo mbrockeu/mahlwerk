@@ -11,6 +11,7 @@
   import Sheet from '../components/Sheet.svelte';
   import KcalChart from '../components/KcalChart.svelte';
   import MacroChart from '../components/MacroChart.svelte';
+  import MealChart from '../components/MealChart.svelte';
   import MicroRow from '../components/MicroRow.svelte';
   import NutrientsCard from '../components/NutrientsCard.svelte';
   import ReviewPanel from '../components/ReviewPanel.svelte';
@@ -219,6 +220,7 @@
     breakfast: { bg: '#ff8a1f', fg: '#17130f' }, lunch: { bg: 'var(--green)', fg: '#ffffff' },
     dinner: { bg: 'var(--series-dark)', fg: '#ffffff' }, snack: { bg: '#ffb8d6', fg: '#17130f' },
   };
+  const MEAL_COLORS = Object.fromEntries(Object.entries(MEAL_STYLE).map(([k, v]) => [k, v.bg])) as Record<Meal, string>;
   const mealList = $derived((data?.by_meal ?? []).map((m) => `${t(m.meal)} ${fmt(Math.round(m.share * 100))} %`).join(', '));
 
   // ---- biggest contributors
@@ -507,6 +509,12 @@
               <p class="note">{t('mealPerDay')}</p>
             </section>
           </div>
+          {#if series.some((x) => x.meals)}
+            <section class="card" aria-labelledby="h-meal-trend">
+              <h2 id="h-meal-trend" class="micro quiet">{t('mealTrendTitle')}</h2>
+              <MealChart {series} {gran} colors={MEAL_COLORS} />
+            </section>
+          {/if}
           </section>
         {:else if tab === 'body'}
           <section id="sec-body" class="sec">

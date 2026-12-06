@@ -22,6 +22,10 @@ test('insights: every tab renders its content, the help sheet opens', async () =
       await page.getByRole('tab', { name: tab, exact: true }).click();
       await expect(panel).toContainText(marker);
     }
+    // the meals over time: a stacked column per section, the legend names the mean per meal (only breakfast here: 370 kcal)
+    await page.getByRole('tab', { name: 'Eating', exact: true }).click();
+    await expect(panel).toContainText('MEALS OVER TIME');
+    await expect(page.getByRole('group', { name: /^Calories per meal over time, on average per logged day: Breakfast 370 kcal, Lunch 0 kcal/ })).toBeVisible();
     await page.getByRole('tab', { name: 'Foods', exact: true }).click();
     await expect(panel).toContainText('Smoke Oats');
     await page.getByRole('button', { name: '30 days', exact: true }).click();   // period chip re-queries

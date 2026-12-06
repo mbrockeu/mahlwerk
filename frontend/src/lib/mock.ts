@@ -458,6 +458,7 @@ function baseInsights(from: string, to: string): Insights {
   const foodOf = (e: Entry) => foods.find((f) => f.id === e.food_id) ?? null;
   const totals = new Map<string, Record<(typeof NUT)[number], number>>();
   const mealKcal: Record<Meal, number> = { breakfast: 0, lunch: 0, dinner: 0, snack: 0 };
+  const mealDay = new Map<string, Record<Meal, number>>();
   const groups: Record<TopMetric, Map<string, InsightFood>> = { kcal: new Map(), sugars: new Map(), salt: new Map(), protein: new Map() };
   const grand: Record<TopMetric, number> = { kcal: 0, sugars: 0, salt: 0, protein: 0 };
   for (const d of dayKeys) {
@@ -470,6 +471,8 @@ function baseInsights(from: string, to: string): Insights {
       const v = { kcal: num(e.kcal), protein: num(e.protein), carbs: num(e.carbs), fat: num(e.fat), sugars: num(p?.sugars) * k, fiber: num(p?.fiber) * k, salt: num(p?.salt) * k, saturated_fat: num(p?.saturated_fat) * k };
       for (const n of NUT) t0[n] += v[n];
       mealKcal[e.meal] += v.kcal;
+      const md = mealDay.get(d) ?? { breakfast: 0, lunch: 0, dinner: 0, snack: 0 };
+      md[e.meal] += v.kcal; mealDay.set(d, md);
       for (const m of ['kcal', 'sugars', 'salt', 'protein'] as TopMetric[]) {
         grand[m] += v[m];
         const key = String(e.food_id ?? e.name);
@@ -486,7 +489,8 @@ function baseInsights(from: string, to: string): Insights {
     const t0 = totals.get(d);
     return { day: d, logged: !!t0, ...Object.fromEntries(NUT.map((n) => [n, r1(t0?.[n] ?? 0)])), weight: weights.get(d) ?? null, water_ml: water.get(d) ?? null,
       steps: activity.get(d)?.steps ?? null, active_kcal: activity.get(d)?.active_kcal ?? null,
-      workout_minutes: workoutRows.filter((w) => w.day === d).reduce((a, w) => a + w.minutes, 0), goal_kcal: dayGoalKcal(d) } as Insights['days'][number];
+      workout_minutes: workoutRows.filter((w) => w.day === d).reduce((a, w) => a + w.minutes, 0), goal_kcal: dayGoalKcal(d),
+      meals: mealDay.get(d) } as unknown as Insights['days'][number]; // meals: only the mock's own series need it
   });
   const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
   const averages = Object.fromEntries(NUT.map((n) => [n, r1(mean(loggedDays.map((d) => totals.get(d)![n])))])) as Insights['averages'];
@@ -602,6 +606,8 @@ function sectionsOf(from: string, to: string, g: 'day' | 'week' | 'month', base:
       kcal: m('kcal'), protein: m('protein'), carbs: m('carbs'), fat: m('fat'), sugars: m('sugars'), fiber: m('fiber'), salt: m('salt'), saturated_fat: m('saturated_fat'),
       water_ml: wa.length ? Math.round(mean(wa)) : null, weight: ws.length ? Math.round(mean(ws) * 100) / 100 : null,
       in_range_days: got.filter((d) => cls(d) === 'in').length, over_days: got.filter((d) => cls(d) === 'over').length, under_days: got.filter((d) => cls(d) === 'under').length,
+      // like the server: kcal of each meal per logged day
+      meals: Object.fromEntries((['breakfast', 'lunch', 'dinner', 'snack'] as const).map((ml) => [ml, got.length ? Math.round(mean(got.map((d) => (d as InsightDay & { meals?: Record<Meal, number> }).meals?.[ml] ?? 0)) * 10) / 10 : null])) as Record<Meal, number | null>,
     });
   }
   return out;

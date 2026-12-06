@@ -69,6 +69,7 @@ export function compute(
   const totals: Totals = Object.fromEntries(dayKeys.map((d) => [d, Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, 0.0]))]));
   const logged = new Set<string>();
   const mealKcal: Record<string, number> = Object.fromEntries(MEALS.map((m) => [m, 0.0]));
+  const mealsByDay: Record<string, Record<string, number>> = {};
   const foods: Foods = Object.fromEntries(TRACKED.map((m) => [m, new Map<string, Slot>()]));
   const grand: Record<string, number> = Object.fromEntries(TRACKED.map((m) => [m, 0.0]));
   const microParts: [number, nutrients.Extra][] = [];
@@ -80,6 +81,7 @@ export function compute(
     logged.add(day);
     for (const key of NUTRIENT_KEYS) totals[day][key] += values[key];
     mealKcal[row.meal] += values.kcal;
+    (mealsByDay[day] ??= Object.fromEntries(MEALS.map((m) => [m, 0.0])))[row.meal] += values.kcal;
     if (light) continue;
     microParts.push([values.kcal, row.extra && Object.keys(row.extra).length ? nutrients.scaleExtra(row.extra, row.amount) : {}]);
     const ident = row.food_id !== null ? JSON.stringify(['id', row.food_id]) : JSON.stringify(['name', row.name, row.brand]);
@@ -156,7 +158,7 @@ export function compute(
     expenditure,
     expenditure_missing: missing,
     granularity: resolved,
-    series: analysis.buildSeries(first, last, resolved, totals, logged, water, weightByDay, tl, bonus, activity, workoutMinutes),
+    series: analysis.buildSeries(first, last, resolved, totals, logged, water, weightByDay, tl, bonus, activity, workoutMinutes, mealsByDay),
   };
   if (light) return result;
   const ctx: Context = { loggedDays, totals, averages, goal: periodGoal, byMeal, timeline: tl, adherence, foods, composition: comp, rate: result.rate };
