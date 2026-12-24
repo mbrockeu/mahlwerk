@@ -12,13 +12,13 @@ const SOURCES = z.enum(['openfoodfacts', 'bls']);
 
 export const routes: Route[] = [
   // Foods by name (basic foods also by English name) or product brand. Without `source`, up to 8 basic foods come first, then
-  // packaged products. Items already stored as a food are left out.
+  // packaged products. Items already stored as a food are left out (a basic food only when the stored one is found by this text too).
   route('GET', '/api/v1/catalog', async (req): Promise<CatalogItem[]> => {
     const q = parse(z.object({ q: z.string().default(''), source: SOURCES.optional(), limit: pyInt().pipe(z.number().min(1).max(50)).default(25) }),
       queryObject(req.query), 'query');
     const text = [...q.q.trim()].slice(0, MAX_QUERY_CHARS).join(''); // a longer text is cut, not refused
     if ([...text].length < MIN_QUERY) return [];
-    return catalogOf(req.ctx).search(text, q.limit, q.source ?? null, (hits) => knownCatalog(req.ctx.db, hits));
+    return catalogOf(req.ctx).search(text, q.limit, q.source ?? null, (hits) => knownCatalog(req.ctx.db, hits, text));
   }),
 
   // Store a catalogue item as a regular food (201), or return the food that already exists (200).

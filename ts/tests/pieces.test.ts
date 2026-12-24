@@ -76,6 +76,9 @@ test('through the API: search shows it, adopting keeps it, an own piece wins, re
   assert.deepEqual(json(await dispatch('GET', `/api/v1/foods/${food.id}`, '', {})).piece, { label: 'Riesenapfel', grams: 230 });
   assert.equal((await dispatch('DELETE', `/api/v1/foods/${food.id}/piece`, '', JSON_HEADERS)).status, 204);
   assert.deepEqual(json(await dispatch('GET', `/api/v1/foods/${food.id}`, '', {})).piece, food.piece); // back to the typical piece
+  // stored under the German name: hidden from the catalogue hits only when the stored one is found by the same text
+  assert.ok(!json(await dispatch('GET', '/api/v1/catalog', '?q=apfel', {})).some((h: any) => h.code === 'F110100'));
+  assert.ok(json(await dispatch('GET', '/api/v1/catalog', '?q=apple', {})).some((h: any) => h.code === 'F110100'));
   // milk: a glass
   const milk = json(await dispatch('POST', '/api/v1/catalog/adopt', '', JSON_HEADERS, enc({ source: 'bls', code: 'M111200' })));
   assert.equal(milk.piece.label, 'Glas');

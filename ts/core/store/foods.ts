@@ -77,10 +77,14 @@ function listWhere(source: string | null, exclude: string[], demoAccount: boolea
 /** Known products, newest first. The search looks at name, brand and barcode; `exclude` leaves out sources. The foods of the
  * demo account are listed only for the demo account itself. The filters run in SQL and the search on a slim list (id, barcode, name,
  * brand); only the rows that are returned are read in full. */
+/** What the search of the stored foods compares: the words of the query with barcode, name and brand (`listFoods`, `knownCatalog`). */
+const queryWords = (query: string): string[] => query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+const haystackOf = (code: string | null, name: string | null, brand: string | null): string => [code, name, brand].filter(Boolean).join(' ').toLowerCase();
+
 export async function listFoods(db: Db, query = '', source: string | null = null, limit = 50, exclude: string[] = [], demoAccount = false): Promise<FoodRow[]> {
   const [where, args] = listWhere(source, exclude, demoAccount);
   // with a search, the better matches first (matchRank), newest first among equally good ones
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = queryWords(query);
   // name and brand as one JSON text (json_extract with several paths): exactly the values JSON.parse of the column gives
   const rows = await db.all(`SELECT food.id, food.code, json_extract(food.data, '$.name', '$.brand') AS nb FROM food WHERE ${where} `
     + `ORDER BY food.fetched_at DESC, food.id DESC${words.length ? '' : ' LIMIT ?'}`, words.length ? args : [...args, limit]);
@@ -90,7 +94,7 @@ export async function listFoods(db: Db, query = '', source: string | null = null
     const hits: { id: number; haystack: string }[] = [];
     for (const row of rows) {
       const [name, brand] = JSON.parse(row.nb);
-      const haystack = [row.code, name, brand].filter(Boolean).join(' ').toLowerCase();
+      const haystack = haystackOf(row.code, name, brand);
       if (words.every((w) => haystack.includes(w))) hits.push({ id: row.id, haystack });
     }
     const ranks = hits.map((h) => matchRank(words, h.haystack));
@@ -183,15 +187,19 @@ export async function knownCodes(db: Db, codes: string[]): Promise<Set<string>> 
 }
 
 /** The "source/code" of those catalogue `hits` that exist as a food already: by barcode for packaged products, by `external_id`
- * (`bls:<code>`) for basic foods. */
-export async function knownCatalog(db: Db, hits: { source: string; code: string }[]): Promise<Set<string>> {
+ * (`bls:<code>`) for basic foods. With `query` a basic food counts only when a search of the stored foods finds it by that text: it is
+ * stored with its German name, so "apple" (or "muesli" for "Müsli") would otherwise find it neither here nor there. */
+export async function knownCatalog(db: Db, hits: { source: string; code: string }[], query: string | null = null): Promise<Set<string>> {
+  const words = query === null ? [] : queryWords(query);
   const out = new Set<string>();
   for (const c of await knownCodes(db, hits.filter((h) => h.source !== 'bls').map((h) => h.code))) out.add(`openfoodfacts/${c}`);
   const keys = hits.filter((h) => h.source === 'bls').map((h) => `bls:${h.code}`);
   for (let i = 0; i < keys.length; i += MAX_SQL_PARAMS) {
     const chunk = keys.slice(i, i + MAX_SQL_PARAMS);
-    for (const r of await db.all(`SELECT external_id FROM food WHERE found = 1 AND external_id IN (${chunk.map(() => '?').join(', ')})`, chunk)) {
-      out.add(`bls/${String(r.external_id).slice(4)}`);
+    for (const r of await db.all(`SELECT code, external_id, json_extract(data, '$.name', '$.brand') AS nb FROM food WHERE found = 1 AND external_id IN (${chunk.map(() => '?').join(', ')})`, chunk)) {
+      const [name, brand] = JSON.parse(r.nb);
+      const haystack = haystackOf(r.code, name, brand);
+      if (words.every((w) => haystack.includes(w))) out.add(`bls/${String(r.external_id).slice(4)}`);
     }
   }
   return out;

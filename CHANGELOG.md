@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Teaspoons and tablespoons, level or heaped**, in the amount dialog of foods one takes by the spoon. The weights are rules of thumb by
+  the name of the food (≈); "Adjust spoon" sets one's own, the diary keeps grams.
+- **Meals over time** in the insights (Eating): kcal of each meal per logged day, by day, week or month (`series[].meals`).
+- **A search in "Recent"** finds every food ever logged, whatever the meal, with the last amount (`GET /api/v1/foods/recent?q=`).
+- **The products page searches the catalogue too**, below the stored products.
 - **Typical piece sizes and the last amount as the start.** Common basic foods (BLS: rolls, a slice of bread, an apple, a glass of milk,
   an egg and about 590 more codes, `ts/core/pieces.ts`) come with a rule-of-thumb piece, shown as "1 × roll (≈ 50 g)" with the note
   "≈ rule of thumb" in the amount dialog; "Change piece" sets one's own, which always wins. A food that was eaten before starts with the
@@ -18,6 +23,12 @@ All notable changes to this project are documented here. The format follows
   answer ends the run without writing anything. The preview counts new, changed and removed items exactly (same staging, token and
   dry run). Taking the import back removes only what it added; removed and overwritten rows are not restored. Same behaviour in the
   Python and the TypeScript server. See "Yazio direct sign-in" in `docs/integrations.md` and `docs/api-v1.md`.
+
+### Fixed
+- A basic food logged once could no longer be found by its English name.
+- Layout with larger text on a phone (iOS zooms the page to about 302 px): navigation bar, streak, macro tiles, product names and more.
+- UI audit: English names in the amount dialog, touch hints without "hover", larger tap targets, readable camera errors, the weight tile
+  no longer cut off, badges go back to where one came from.
 
 ### Changed
 - **The profile is a settings page with sections**, like system settings: goals, appearance and use, diary and training, data and import, connections, account, about. On wide windows a sidebar (with your name) lists the sections and only the chosen one is shown; on a phone the profile is a list of rows and each section opens as its own page with a back link. The section is in the address (`#/profile/goals`, `look`, `diary`, `data`, `connections`, `account`, `about`), so links and the browser's back button work, and unsaved goals survive a switch between sections. Cards only moved; card titles are one heading level below the section title. Links from other pages (set a goal, badges, admin) lead to the right section.
