@@ -244,7 +244,8 @@ def test_users_are_separate(duo):
 def test_removing_demo_data_takes_back_demo_only_badges(duo):
     ann, _ = duo
     assert ann.post("/api/v1/me/demo-data", json={"days": 40}).status_code == 200
-    assert {"first_entry", "streak_7", "streak_30"} <= earned(ann)
+    # about every twelfth demo day stays empty, seeded by the date: 7 in a row are always there, 30 only on some calendar days
+    assert {"first_entry", "streak_7"} <= earned(ann)
     ann.delete("/api/v1/me/demo-data")
     assert earned(ann) == set() and badges(ann)["new"] == []
 
@@ -255,7 +256,7 @@ def test_removing_demo_data_keeps_what_real_data_earned(duo):
     log(ann, food, d(0))
     assert earned(ann) == {"first_entry"}  # earned before there was any demo data
     ann.post("/api/v1/me/demo-data", json={"days": 40})
-    assert {"first_entry", "streak_30"} <= earned(ann)
+    assert {"first_entry", "streak_7"} <= earned(ann)
     ann.delete("/api/v1/me/demo-data")
     assert earned(ann) == {"first_entry"}
 
