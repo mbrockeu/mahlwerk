@@ -1,7 +1,7 @@
 // UI audit, not a pass/fail test: visit every view and the main sheets in 8 variants (phone / desktop, de / en, light / dark),
 // keep a screenshot of each and run layout checks in the page plus axe-core. Findings go to $MW_AUDIT_OUT/findings.json.
 // Run: MAHLWERK_DEMO_DATA=1 MW_AUDIT_OUT=/tmp/mw-audit e2e/run.sh ts audit/visual.audit.mjs (web build only; the app build is not wired up)
-// MW_AUDIT_VARIANTS=phone-de-light,... limits the variants, MW_AUDIT_DSF=2 sharper phone shots, MW_AUDIT_FRESH=1 a first start (no demo data, tour not seen).
+// MW_AUDIT_VARIANTS=phone-de-light,... limits the variants, MW_AUDIT_DSF=2 sharper phone shots, MW_AUDIT_WIDTH / _HEIGHT another phone size (iOS large text zooms the page: 393 px / 1.3 = 302), MW_AUDIT_FRESH=1 a first start (no demo data, tour not seen).
 import { test, before, after } from 'node:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -23,7 +23,7 @@ const t = (lang, key, args = {}) => (T[lang][key] ?? T.en[key]).replace(/\{(\w+)
 const VARIANTS = [];
 for (const device of ['phone', 'desktop']) for (const lang of ['de', 'en']) for (const scheme of ['light', 'dark']) VARIANTS.push({ device, lang, scheme });
 const DEVICES = {
-  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: Number(process.env.MW_AUDIT_DSF ?? 1) },
+  phone: { viewport: { width: Number(process.env.MW_AUDIT_WIDTH ?? 390), height: Number(process.env.MW_AUDIT_HEIGHT ?? 844) }, isMobile: true, hasTouch: true, deviceScaleFactor: Number(process.env.MW_AUDIT_DSF ?? 1) },
   desktop: { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 },
 };
 
@@ -121,6 +121,12 @@ function inPage(phone) {
       const inline = el.tagName === 'A' && getComputedStyle(el).display === 'inline' && el.parentElement && el.parentElement.innerText.trim().length > el.innerText.trim().length + 10;
       const m = Math.min(r.width, r.height);
       if (!inline && m < 32 && el.type !== 'range') add('small-target', el, { size: `${Math.round(r.width)}×${Math.round(r.height)}`, severe: m < 24 });
+    }
+    // 3b. a button whose own text sticks out of it (into the neighbour)
+    for (const c of el.querySelectorAll('*')) {
+      if (![...c.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || !shown(c)) continue;
+      const range = document.createRange(); range.selectNodeContents(c); const q = range.getBoundingClientRect();
+      if (q.right > r.right + 1 || q.left < r.left - 1) add('sticks-out', c, { by: `${Math.round(Math.max(q.right - r.right, r.left - q.left))}px` });
     }
     // 4. covered: the element at its centre is something else (not itself, not inside it); only for elements on screen
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;

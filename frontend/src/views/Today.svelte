@@ -492,6 +492,16 @@
   /* narrow phones (360–400 px): three tiles leave ~80 px of text, so the label, number and unit get a little smaller instead of running into the edge */
   @media (max-width: 400px) { .tile { padding: 12px 10px 12px 12px; } .tl { font-size: 11px; } .tv { font-size: 22px; } .unit { font-size: 10.5px; } }
 
+  /* narrower still (a phone with larger text: 393 px / 1.3 = 302): number and goal on two lines, the streak in words without the strokes */
+  @media (max-width: 349px) {
+    .tile { height: auto; min-height: 96px; padding: 12px 6px 12px 8px; gap: 6px; } .tiles { gap: 6px; } .tl { font-size: 10.5px; } .unit { display: block; margin-top: 3px; }
+  }
+  @media (max-width: 379px) {
+    .daybar .pill:has(.streak) { justify-content: center; padding: 0 10px; }
+    .daybar .pill:has(.streak) svg { display: none; }
+    .daybar .streak { white-space: normal; line-height: 1.15; text-align: center; }
+  }
+
   /* one grid for all cards, in the order of the layout: a single column on the phone, two on wide screens (`wide` spans both) */
   .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .card { display: flex; flex-direction: column; min-width: 0; }

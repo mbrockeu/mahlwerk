@@ -108,6 +108,8 @@
   @keyframes pulse2 { 0% { transform: scale(1); } 35% { transform: scale(1.22); } 100% { transform: scale(1); } }
   .group { display: contents; }
   /* wide screens: the bar becomes a slim rail on the left edge, same shapes and colours */
+  /* narrow (a phone with larger text: 393 px / 1.3 = 302): no room for the name of the open page beside the icons */
+  @media (max-width: 369px) { a.active { padding: 0; } a span { display: none; } }
   /* very narrow: the bar uses the width, the items share it and show only their icons (their names stay as aria-label) */
   @media (max-width: 299px) {
     nav { width: calc(100% - 16px); padding: 0 4px; gap: 2px; }

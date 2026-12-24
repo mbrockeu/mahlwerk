@@ -5,6 +5,7 @@
   import { loadMe, ui } from '../lib/store.svelte';
   import { provisionalFood } from '../lib/pending';
   import type { CatalogItem, Food } from '../lib/types';
+  import CatalogRows from './CatalogRows.svelte';
   import FoodRow from './FoodRow.svelte';
   import SearchField from './SearchField.svelte';
 
@@ -26,8 +27,6 @@
 
   // the local catalogue, shown below the products stored here: basic foods (BLS) first, then packaged products
   let catalogItems = $state<CatalogItem[]>([]);
-  const basics = $derived(catalogItems.filter((c) => c.source === 'bls'));
-  const packaged = $derived(catalogItems.filter((c) => c.source !== 'bls'));
   let catalogToken = 0;
   let catalogRequest: AbortController | null = null;
   let adopting = $state(false);
@@ -104,22 +103,7 @@
 {:else if !catalogItems.length && !searching && !searchError}
   <p class="note">{t('noResults')}</p>
 {/if}
-{#if basics.length}
-  <h2 class="micro quiet">{t('basicFoods')}</h2>
-  <ul class="rows search-list" aria-busy={adopting}>
-    {#each basics as item (item.source + item.code)}
-      <FoodRow food={item} extra="" onpick={pickCatalog} />
-    {/each}
-  </ul>
-{/if}
-{#if packaged.length}
-  <h2 class="micro quiet">{t('moreProducts')}</h2>
-  <ul class="rows search-list" aria-busy={adopting}>
-    {#each packaged as item (item.source + item.code)}
-      <FoodRow food={item} extra={item.quantity ?? ''} onpick={pickCatalog} />
-    {/each}
-  </ul>
-{/if}
+<CatalogRows items={catalogItems} onpick={pickCatalog} busy={adopting} />
 </div>
 
 <style>

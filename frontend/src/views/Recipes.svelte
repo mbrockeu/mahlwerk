@@ -371,6 +371,7 @@
   .actions { display: flex; gap: 8px; align-items: center; }
   .short { display: none; }
   @media (max-width: 899px) { .long { display: none; } .short { display: inline; } }
+  @media (max-width: 349px) { .short { display: none; } }
   .list { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .rrow { display: flex; align-items: center; gap: 6px; }
   .rrow .row-pill { flex: 1; min-width: 0; }

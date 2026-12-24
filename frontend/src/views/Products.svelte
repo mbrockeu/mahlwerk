@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
+  import CatalogRows from '../components/CatalogRows.svelte';
   import FoodPanel from '../components/FoodPanel.svelte';
   import FoodRow from '../components/FoodRow.svelte';
   import Icon from '../components/Icon.svelte';
@@ -7,8 +8,9 @@
   import { api, ApiError } from '../lib/api';
   import { fmt, t } from '../lib/i18n';
   import { wide } from '../lib/media.svelte';
+  import { provisionalFood } from '../lib/pending';
   import { mealByTime, openAmount, openEditor, ui } from '../lib/store.svelte';
-  import type { Food } from '../lib/types';
+  import type { CatalogItem, Food } from '../lib/types';
 
   let query = $state('');
   let foods = $state<Food[] | null>(null);
@@ -16,13 +18,31 @@
   let timer = 0;
   let token = 0;
 
+  // a search also looks into the local catalogue, like the add sheet: whoever has not logged a food yet finds it here too.
+  // Its hits are not stored by looking at them; a tap opens the amount dialog, logging it stores it.
+  let searched = $state('');  // the text the lists below belong to
+  let catalogItems = $state<CatalogItem[]>([]);
+  let catalogRequest: AbortController | null = null;
+  async function loadCatalog(text: string, mine: number) {
+    catalogRequest?.abort();
+    if (text.length < 2 || (ui.me && ui.me.catalog.products === 0 && ui.me.catalog.bls.products === 0)) { catalogItems = []; return; }
+    const request = (catalogRequest = new AbortController());
+    const list = await api.catalog(text, 25, request.signal).catch(() => [] as CatalogItem[]); // an extra: no catalogue, no error message
+    if (mine === token) catalogItems = list;
+  }
+  onDestroy(() => { token += 1; catalogRequest?.abort(); clearTimeout(timer); });
+
   async function load() {
     const mine = ++token;
+    const text = query.trim();
+    const catalog = loadCatalog(text, mine);
     try {
       // recipes (own and from Cookidoo) have their own page
-      const list = await api.foods(query.trim(), 200, { exclude: ['recipe', 'cookidoo', 'web'] });
+      const list = await api.foods(text, 200, { exclude: ['recipe', 'cookidoo', 'web'] });
+      await catalog;
       if (mine !== token) return;
       foods = list;
+      searched = text;
       error = '';
     } catch (err) {
       if (mine === token) error = t('loadFailed', { reason: err instanceof ApiError ? err.status || err.message : 'error' });
@@ -50,8 +70,11 @@
     {#if error}<p class="note warn">{error}</p>{/if}
     <SearchField bind:value={query} oninput={onInput} />
     {#if foods}
-      <p class="note">{foods.length ? t('count', { n: fmt(foods.length) }) : t('none')}</p>
-      <ul class="rows">{#each foods as food (food.id)}<FoodRow {food} onpick={edit} selected={wide.on && currentFood?.id === food.id} />{/each}</ul>
+      {#if !searched}<p class="note">{foods.length ? t('count', { n: fmt(foods.length) }) : t('none')}</p>
+      {:else if foods.length}<h2 class="micro quiet">{t('yourProducts')}</h2>
+      {:else if !catalogItems.length}<p class="note">{t('noResults')}</p>{/if}
+      <ul class="rows search-list">{#each foods as food (food.id)}<FoodRow {food} onpick={edit} selected={wide.on && currentFood?.id === food.id} />{/each}</ul>
+      <CatalogRows items={catalogItems} onpick={(item) => log(provisionalFood(item))} />
     {/if}
   </div>
   {#if wide.on}
@@ -72,6 +95,7 @@
   .page-head .btn { min-height: 44px; padding: 0 16px; }
   .short { display: none; }
   @media (max-width: 899px) { .long { display: none; } .short { display: inline; } }
+  @media (max-width: 349px) { .short { display: none; } } /* larger text on a phone: the plus alone, else it runs under the menu button */
   .list { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .credit { max-width: 70ch; }
   @media (min-width: 1280px) {

@@ -79,6 +79,7 @@
   .val small { font-size: 12px; letter-spacing: 0; font-weight: 500; }
   .invite { background: transparent; box-shadow: inset 0 0 0 2px var(--field-line); color: var(--quiet); }
   .invite .when { white-space: normal; }
+  @media (max-width: 349px) { .when .nw { white-space: normal; } .val { font-size: 24px; } .wt { padding-right: 14px; gap: 10px; } }
   @media (max-width: 299px) {
     .wt { flex-direction: column; align-items: flex-start; padding: 10px 12px; gap: 6px; }
     .t { flex: none; align-self: stretch; }

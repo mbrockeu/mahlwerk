@@ -132,6 +132,7 @@
   .cell.on { background: var(--paper); border-color: var(--text); }
   .nm { font-size: 12.5px; font-weight: 600; line-height: 1.15; text-align: center; max-width: 11ch; }
   .cell .badge { position: absolute; top: 6px; right: 6px; }
+  @media (max-width: 349px) { .cell { padding-left: 1px; padding-right: 1px; } .nm { font-size: 11.5px; } }
   @media (max-width: 299px) {
     .hero { padding: 16px 14px; }
     .hero svg { max-width: 100%; height: auto; }

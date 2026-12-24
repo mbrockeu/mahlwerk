@@ -26,3 +26,19 @@ test('app: a basic food from the catalogue on the device, found and added', { sk
     await expect(page.getByRole('button', { name: /^Breakfast/ })).toContainText('185'); // 50 g * 3.7 kcal
   });
 });
+
+test('app: the products page finds a basic food nobody has logged yet, looking at it stores nothing', { skip: !APP && 'app mode only' }, async () => {
+  await withPage(browser, 'app-products', async (page) => {
+    const stored = (await api('GET', 'foods?limit=500')).length;
+    await page.goto('/#/products');
+    await page.getByRole('searchbox').fill('apfel'); // the stored food has the German name only
+    await page.getByRole('button', { name: /^Apple/ }).first().click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet.getByRole('button', { name: 'Add to diary' })).toBeVisible();
+    assert.equal((await api('GET', 'foods?limit=500')).length, stored);
+    await sheet.getByRole('button', { name: 'Add to diary' }).click();
+    await expect(page.getByRole('heading', { name: 'Your products' })).toBeVisible(); // logged: now it is one of the stored ones
+    await page.getByRole('searchbox').fill('xyzxyz');
+    await expect(page.getByText('Nothing found.')).toBeVisible();
+  });
+});

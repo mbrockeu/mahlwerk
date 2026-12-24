@@ -705,6 +705,7 @@
   .goalrange { grid-column: 1 / -1; align-items: stretch; }
   .lab { color: #d5ead0; }
   .big { font-family: var(--f-display); font-weight: 800; font-size: 40px; letter-spacing: -0.04em; line-height: 1.02; white-space: nowrap; }
+  @media (max-width: 349px) { .hero { padding: 20px 18px 22px; gap: 16px 12px; } .big { font-size: 32px; } .big small { font-size: 12px; margin-left: 2px; } }
   @media (max-width: 299px) { .hero { grid-template-columns: minmax(0, 1fr); padding: 18px 14px; } .big { white-space: normal; overflow-wrap: anywhere; font-size: 34px; } }
   .big small { margin-left: 4px; font-family: var(--f-mono); font-size: 14px; font-weight: 500; letter-spacing: 0; }
   .prevtxt { font-size: 12px; color: #d5ead0; }
