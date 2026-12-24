@@ -5,6 +5,7 @@
   import { checkPiece, gramsToPieces, isDefaultPiece, isHalfMultiple, MAX_LABEL, pieceLabel, splitGrams, startAmount, startInPieces } from '../lib/piece';
   import { isPortionEntry, isPortionFood, PORTION_GRAMS } from '../lib/portion';
   import { isPending, resolveFood } from '../lib/pending';
+  import { SPOON_KEYS, spoonOfPiece, spoonsOf, type SpoonKey } from '../lib/spoons';
   import { backToAdd, changed, openSwap, toast, ui, type AmountRequest } from '../lib/store.svelte';
   import { MEALS, type FoodPiece, type Meal } from '../lib/types';
   import Sheet from './Sheet.svelte';
@@ -38,7 +39,14 @@
   const typical = $derived(isDefaultPiece(piece));
   const plabel = $derived(piece ? pieceLabel(piece, lang) : '');
   let inPieces = $state(false);
-  const factor = $derived(inPieces && piece ? piece.grams : scale);
+  // spoons (≈ by the name of the food, or from an own piece "teaspoon"); a piece that is a spoon itself is shown among them, not twice
+  const spoons = $derived(byPortion ? null : spoonsOf({ name: food?.name ?? entry?.name, unit, piece }));
+  const plainPiece = $derived(piece && !spoonOfPiece(piece) ? piece : null);
+  let spoon = $state<SpoonKey | null>(null);
+  const spoonGrams = $derived(spoon ? spoons?.grams[spoon] ?? null : null);
+  // what the field counts at the moment: a spoon, a piece, or null for g/ml (and recipe portions)
+  const counted = $derived(spoon && spoonGrams != null ? { label: t(`spoon_${spoon}`), grams: spoonGrams } : inPieces && piece ? { label: plabel, grams: piece.grams } : null);
+  const factor = $derived(counted ? counted.grams : scale);
   const toBooked = (v: number) => Math.round(v * factor * 1000) / 1000;
 
   // nutrients per 100 g/ml (for an existing entry derived from its scaled values)
@@ -63,7 +71,8 @@
     piece = p;
     if (!p || touched) return;
     if (start == null || startInPieces(start, p)) {
-      inPieces = true;
+      spoon = spoonOfPiece(p);
+      inPieces = !spoon;
       text = inputNumber(start == null ? 1 : gramsToPieces(start, p.grams));
     }
   }
@@ -118,18 +127,18 @@
       // eaten before: the amount of the last time becomes the start, unless the person has already typed or something else was asked for
       if (found != null && !byPortion && !touched && !entry && req.amount == null && req.lastAmount == null) {
         start = found;
-        if (piece && startInPieces(found, piece)) { inPieces = true; text = inputNumber(gramsToPieces(found, piece.grams)); }
-        else { inPieces = false; text = inputNumber(found); }
+        if (piece && startInPieces(found, piece)) { spoon = spoonOfPiece(piece); inPieces = !spoon; text = inputNumber(gramsToPieces(found, piece.grams)); }
+        else { inPieces = false; spoon = null; text = inputNumber(found); }
       }
     } catch { /* the quick pick is optional */ }
   });
 
   const quick = $derived.by(() => {
     const list: { label: string; value: number }[] = [];
-    if (inPieces && piece) {
-      for (const n of [1, 2, 3]) list.push({ label: t('piecesN', { n: String(n), label: plabel }), value: n });
-      const count = last == null ? null : gramsToPieces(last, piece.grams);
-      if (count != null && isHalfMultiple(last as number, piece.grams) && !list.some((q) => q.value === count)) list.push({ label: t('pieceLast', { n: fmt(count, 1), label: plabel }), value: count });
+    if (counted) {
+      for (const n of spoon ? [0.5, 1, 2, 3] : [1, 2, 3]) list.push({ label: t('piecesN', { n: fmt(n, 1), label: spoon ? '' : counted.label }).trim(), value: n }); // the spoon is named above, its label is long
+      const count = last == null ? null : gramsToPieces(last, counted.grams);
+      if (count != null && (!spoon || count <= 5) && isHalfMultiple(last as number, counted.grams) && !list.some((q) => q.value === count)) list.push({ label: t('pieceLast', { n: fmt(count, 1), label: counted.label }), value: count });
       return list;
     }
     if (byPortion) {
@@ -145,7 +154,7 @@
 
   // − and + beside the field: one serving (two slices of toast), half a portion of a recipe, else 10 g/ml
   const serving = byPortion ? null : (food?.serving_quantity ?? null);
-  const step = $derived(inPieces ? 1 : byPortion ? 0.5 : (serving ?? 10));
+  const step = $derived(counted ? 1 : byPortion ? 0.5 : (serving ?? 10));
   const round = (v: number) => Math.round(v * 1000) / 1000;
   function stepBy(dir: 1 | -1) {
     touched = true;
@@ -153,23 +162,35 @@
     const n = dir > 0 ? Math.floor(now / step + 1e-9) + 1 : Math.ceil(now / step - 1e-9) - 1;  // the next whole step
     text = inputNumber(round(Math.max(1, n) * step));
   }
-  const servings = $derived(serving && valid && !inPieces ? round((amount as number) / serving) : null);
-  const stepText = $derived(inPieces && piece ? t('piecesN', { n: '1', label: plabel }) : byPortion ? t('portionsN', { n: fmt(step, 1) }) : `${fmt(step, 1)} ${unit}`);
+  const servings = $derived(serving && valid && !counted ? round((amount as number) / serving) : null);
+  const stepText = $derived(counted ? t('piecesN', { n: '1', label: counted.label }) : byPortion ? t('portionsN', { n: fmt(step, 1) }) : `${fmt(step, 1)} ${unit}`);
   // the other way round: grams with a piece defined say how many pieces that is, pieces say how many grams
   const pieceNote = $derived.by(() => {
-    if (!piece || !valid) return null;
+    if (!valid) return null;
     const grams = toBooked(amount as number);
-    if (inPieces) return `= ${fmt(grams, 1)} ${unit}`;
-    return isHalfMultiple(grams, piece.grams) ? `= ${t('piecesN', { n: fmt(gramsToPieces(grams, piece.grams), 1), label: plabel })}` : null;
+    if (counted) return `= ${fmt(grams, 1)} ${unit}`;
+    return piece && isHalfMultiple(grams, piece.grams) ? `= ${t('piecesN', { n: fmt(gramsToPieces(grams, piece.grams), 1), label: plabel })}` : null;
   });
 
   // the unit switch converts what is typed; a half piece or an odd gram amount stays exact to three digits
   function setMode(pieces: boolean) {
-    if (!piece || pieces === inPieces) return;
+    if (!spoon && (!piece || pieces === inPieces)) return;
     touched = true;
     const grams = valid ? toBooked(amount as number) : null;
-    inPieces = pieces;
-    text = inputNumber(pieces ? (grams == null ? 1 : gramsToPieces(grams, piece.grams)) : (grams ?? piece.grams));
+    spoon = null;
+    inPieces = pieces && !!piece;
+    text = inputNumber(inPieces && piece ? (grams == null ? 1 : gramsToPieces(grams, piece.grams)) : (grams ?? piece?.grams ?? 100));
+  }
+  // another spoon keeps the count (2 level -> 2 heaped); from g it converts what was typed or eaten when that is a sensible number of spoons
+  function setSpoon(next: SpoonKey) {
+    const size = spoons?.grams[next];
+    if (size == null || next === spoon) return;
+    const grams = valid ? toBooked(amount as number) : null;
+    const meant = touched || !!entry || last != null;
+    if (!spoon || !valid) text = inputNumber(meant && grams != null && isHalfMultiple(grams, size) && grams / size <= 10 ? gramsToPieces(grams, size) : 1);
+    touched = true;
+    spoon = next;
+    inPieces = false;
   }
 
   // the small form that says what one piece is (new, or change/remove an existing one)
@@ -178,9 +199,12 @@
   let formGrams = $state('');
   let formBusy = $state(false);
   let formError = $state('');
+  let formSpoon = $state(false); // the form asks for the weight of a level spoon (the heaped one follows)
   function openForm() {
-    formLabel = piece ? plabel : t('pieceNameDefault');
-    const now = piece ? piece.grams : valid && !byPortion ? toBooked(amount as number) : null;
+    const base = spoon === 'tl' || spoon === 'tlh' ? 'tl' : spoon ? 'el' : null;
+    formSpoon = base !== null;
+    formLabel = base ? t(`spoonName_${base}`) : piece ? plabel : t('pieceNameDefault');
+    const now = base ? spoons?.grams[base] ?? null : piece ? piece.grams : valid && !byPortion ? toBooked(amount as number) : null;
     formGrams = now == null || now > 5000 ? '' : inputNumber(now);
     formError = '';
     formOpen = true;
@@ -199,7 +223,10 @@
       touched = true;
       piece = saved;
       if (food) food.piece = saved;
-      if (first) { inPieces = true; text = '1'; }
+      const own = spoonOfPiece(saved);
+      if (own) { inPieces = false; if (!spoon) { spoon = own; text = '1'; } }
+      else if (spoon) { spoon = null; inPieces = true; text = '1'; }
+      else if (first) { inPieces = true; text = '1'; }
       formOpen = false;
     } catch (err) {
       formError = failMsg(err);
@@ -220,6 +247,7 @@
       piece = back;
       if (food) food.piece = back;
       inPieces = false;
+      spoon = null;
       text = inputNumber(grams ?? 100);
       formOpen = false;
     } catch (err) {
@@ -248,6 +276,7 @@
     if (split == null) return;
     touched = true;
     inPieces = false;
+    spoon = null;
     text = inputNumber(split);
     splitOpen = false;
   }
@@ -316,16 +345,21 @@
     {/each}
   </div>
 
-  {#if piece}
+  {#if piece || spoons}
     <div class="unitrow" role="group" aria-label={t('pieceToggle')}>
-      <button class="chip" class:on={!inPieces} aria-pressed={!inPieces} onclick={() => setMode(false)}>{unit}</button>
-      <button class="chip" class:on={inPieces} aria-pressed={inPieces} onclick={() => setMode(true)}>{plabel}</button>
-      {#if editable}<button class="btn quiet-btn small" onclick={openForm} disabled={formOpen}>{t('pieceEdit')}</button>{/if}
+      <button class="chip" class:on={!counted} aria-pressed={!counted} onclick={() => setMode(false)}>{unit}</button>
+      {#if plainPiece}<button class="chip" class:on={!spoon && inPieces} aria-pressed={!spoon && inPieces} onclick={() => setMode(true)}>{plabel}</button>{/if}
+      {#if spoons}
+        {#each SPOON_KEYS.filter((k) => spoons.grams[k] != null) as k (k)}
+          <button class="chip" class:on={spoon === k} aria-pressed={spoon === k} aria-label={t(`spoonAria_${k}`)} onclick={() => setSpoon(k)} disabled={formOpen}>{t(`spoon_${k}`)}</button>
+        {/each}
+      {/if}
+      {#if editable && (spoon || plainPiece)}<button class="btn quiet-btn small" onclick={openForm} disabled={formOpen}>{t(spoon ? 'spoonEdit' : 'pieceEdit')}</button>{/if}
     </div>
   {/if}
   <div class="amountrow">
     <label class="field grow">
-      <span>{inPieces && piece ? t(typical ? 'pieceCountDefault' : 'pieceCount', { label: plabel, g: `${fmt(piece.grams, 1)} ${unit}` }) : byPortion ? t('portionsLabel') : `${t('amount')} (${unit})`}</span>
+      <span>{counted ? t((spoon ? !spoons?.own : typical) ? 'pieceCountDefault' : 'pieceCount', { label: counted.label, g: `${fmt(counted.grams, 1)} ${unit}` }) : byPortion ? t('portionsLabel') : `${t('amount')} (${unit})`}</span>
       <input inputmode="decimal" autocomplete="off" bind:value={text} oninput={() => (touched = true)} aria-invalid={!valid && text !== ''}
         onfocus={(e) => e.currentTarget.select()} onkeydown={(e) => e.key === 'Enter' && save()} />
     </label>
@@ -333,7 +367,8 @@
     <button class="step" onclick={() => stepBy(1)} aria-label={t('stepMore', { s: stepText })}>+</button>
   </div>
   {#if pieceNote}<p class="note">{pieceNote}</p>{/if}
-  {#if typical && piece}<p class="note">{t('pieceDefaultNote', { label: plabel, g: `${fmt(piece.grams, 0)} ${unit}` })}{editable ? ` ${t('pieceDefaultChange')}` : ''}</p>{/if}
+  {#if spoon && counted && !spoons?.own}<p class="note">{t('pieceDefaultNote', { label: counted.label, g: `${fmt(counted.grams, 1)} ${unit}` })}{editable ? ` ${t('spoonChange')}` : ''}</p>
+  {:else if typical && plainPiece && piece}<p class="note">{t('pieceDefaultNote', { label: plabel, g: `${fmt(piece.grams, 0)} ${unit}` })}{editable ? ` ${t('pieceDefaultChange')}` : ''}</p>{/if}
   {#if servings != null && servings !== 1 && Number.isInteger(servings * 2)}
     <p class="note">= {t('portionsN', { n: fmt(servings, 1) })}</p>
   {/if}
@@ -344,18 +379,19 @@
     {#if !byPortion && !splitOpen}
       <button class="chip quiet" onclick={openSplit}>{t('splitOpen')}</button>
     {/if}
-    {#if editable && !piece && !byPortion && (foodId != null || isPending(food)) && !formOpen}
+    {#if editable && !piece && !spoon && !byPortion && (foodId != null || isPending(food)) && !formOpen}
       <button class="chip quiet" onclick={openForm}>{t('pieceSet')}</button>
     {/if}
   </div>
 
   {#if formOpen}
     <div class="piecebox">
-      <p class="note">{piece ? t('pieceTitle') : `${t('pieceTitle')} ${t('pieceHelp')}`}</p>
+      <p class="note">{formSpoon ? t('spoonTitle') : piece ? t('pieceTitle') : `${t('pieceTitle')} ${t('pieceHelp')}`}</p>
+      {#if formSpoon && plainPiece && !typical}<p class="note warn">{t('spoonReplaces', { label: plabel })}</p>{/if}
       <div class="pieceform">
         <label class="field">
           <span>{t('pieceName')}</span>
-          <input type="text" maxlength={MAX_LABEL} autocomplete="off" placeholder={t('pieceNameHint')} bind:value={formLabel}
+          <input type="text" maxlength={MAX_LABEL} autocomplete="off" placeholder={t('pieceNameHint')} readonly={formSpoon} bind:value={formLabel}
             onkeydown={(e) => e.key === 'Enter' && savePiece()} />
         </label>
         <label class="field">
@@ -368,7 +404,7 @@
       <div class="pieceactions">
         <button class="btn primary small" onclick={savePiece} disabled={formBusy}>{t('pieceSave')}</button>
         <button class="btn small" onclick={() => (formOpen = false)} disabled={formBusy}>{t('cancel')}</button>
-        {#if piece && !typical}<button class="btn danger small" onclick={removePiece} disabled={formBusy}>{t('pieceRemove')}</button>{/if}
+        {#if piece && !typical && (!formSpoon || !plainPiece)}<button class="btn danger small" onclick={removePiece} disabled={formBusy}>{t(formSpoon ? 'spoonRemove' : 'pieceRemove')}</button>{/if}
       </div>
     </div>
   {/if}

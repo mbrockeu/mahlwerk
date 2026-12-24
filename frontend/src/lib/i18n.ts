@@ -43,7 +43,12 @@ const en = {
 
   // pieces ("2 × slice"): the label of a piece is typed by the person
   pieceToggle: 'Unit', pieceCount: 'Count ({label} = {g})', piecesN: '{n} × {label}', pieceLast: 'last time {n} × {label}',
-  pieceSet: 'Set a piece', pieceEdit: 'Change piece', pieceTitle: 'What is one piece?', pieceName: 'Name', pieceNameHint: 'for example slice',
+  pieceSet: 'Set a piece', pieceEdit: 'Change piece',
+  spoon_tl: 'tsp', spoon_tlh: 'tsp heaped', spoon_el: 'tbsp', spoon_elh: 'tbsp heaped',
+  spoonAria_tl: 'Teaspoon, level', spoonAria_tlh: 'Teaspoon, heaped', spoonAria_el: 'Tablespoon, level', spoonAria_elh: 'Tablespoon, heaped',
+  spoonName_tl: 'Teaspoon', spoonName_el: 'Tablespoon', spoonEdit: 'Adjust spoon', spoonRemove: 'Back to rule of thumb',
+  spoonChange: 'If that is off for you, adjust the spoon.', spoonTitle: 'How much does one level spoon of this food weigh? The other spoons follow.',
+  spoonReplaces: 'This replaces your piece “{label}” of this food.', pieceTitle: 'What is one piece?', pieceName: 'Name', pieceNameHint: 'for example slice',
   pieceNameDefault: 'Piece', pieceGrams: 'Weight of one piece ({unit})', pieceSave: 'Save piece', pieceRemove: 'Remove piece',
   pieceBad: 'Give the piece a name (up to 30 characters) and a weight above 0 up to 5000.', pieceHelp: 'Say it once, then count pieces next time.',
   pieceCountDefault: 'Count ({label} ≈ {g})', pieceDefaultNote: '≈ Rule of thumb: 1 × {label} is about {g}.', pieceDefaultChange: 'If that is off for you, change the piece – yours then applies.',
@@ -853,7 +858,12 @@ const de: Record<Key, string> = {
 
   // Stück („2 × Scheibe“): die Bezeichnung tippt die Person selbst
   pieceToggle: 'Einheit', pieceCount: 'Anzahl ({label} = {g})', piecesN: '{n} × {label}', pieceLast: 'zuletzt {n} × {label}',
-  pieceSet: 'Stück festlegen', pieceEdit: 'Stück ändern', pieceTitle: 'Was ist ein Stück?', pieceName: 'Name', pieceNameHint: 'z. B. Scheibe',
+  pieceSet: 'Stück festlegen', pieceEdit: 'Stück ändern',
+  spoon_tl: 'TL', spoon_tlh: 'TL gehäuft', spoon_el: 'EL', spoon_elh: 'EL gehäuft',
+  spoonAria_tl: 'Teelöffel, gestrichen', spoonAria_tlh: 'Teelöffel, gehäuft', spoonAria_el: 'Esslöffel, gestrichen', spoonAria_elh: 'Esslöffel, gehäuft',
+  spoonName_tl: 'Teelöffel', spoonName_el: 'Esslöffel', spoonEdit: 'Löffel anpassen', spoonRemove: 'Zurück zum Richtwert',
+  spoonChange: 'Stimmt das bei dir nicht, passe den Löffel an.', spoonTitle: 'Wie viel wiegt ein gestrichener Löffel davon? Die anderen Löffel richten sich danach.',
+  spoonReplaces: 'Das ersetzt dein Stück „{label}“ bei diesem Lebensmittel.', pieceTitle: 'Was ist ein Stück?', pieceName: 'Name', pieceNameHint: 'z. B. Scheibe',
   pieceNameDefault: 'Stück', pieceGrams: 'Gewicht eines Stücks ({unit})', pieceSave: 'Stück speichern', pieceRemove: 'Stück entfernen',
   pieceBad: 'Gib dem Stück einen Namen (bis 30 Zeichen) und ein Gewicht über 0 bis 5000.', pieceHelp: 'Einmal festlegen, beim nächsten Mal Stück zählen.',
   pieceCountDefault: 'Anzahl ({label} ≈ {g})', pieceDefaultNote: '≈ Richtwert: 1 × {label} sind etwa {g}.', pieceDefaultChange: 'Stimmt das bei dir nicht, ändere das Stück – dann gilt deins.',
