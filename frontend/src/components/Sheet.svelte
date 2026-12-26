@@ -5,8 +5,8 @@
   import { dragOffset, swipeDecision } from '../lib/sheetSwipe';
   import Icon from './Icon.svelte';
 
-  let { title, onclose, onback, children, tall = false, label }:
-    { title: string; onclose: () => void; onback?: () => void; children: Snippet; tall?: boolean; label?: string } = $props();
+  let { title, onclose, onback, children, footer, tall = false, label }:
+    { title: string; onclose: () => void; onback?: () => void; children: Snippet; footer?: Snippet; tall?: boolean; label?: string } = $props();
 
   let sheet: HTMLDivElement;
   let backdrop: HTMLDivElement;
@@ -35,13 +35,32 @@
     document.body.classList.add('locked');
     const inerted = makeBehindInert();
     sheet.focus({ preventScroll: true });
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', keyboard);
+    vv?.addEventListener('scroll', keyboard);
     return () => {
+      vv?.removeEventListener('resize', keyboard);
+      vv?.removeEventListener('scroll', keyboard);
       const others = document.querySelectorAll('.sheet-wrap').length;
       inerted.forEach((el) => el.removeAttribute('inert'));
       if (others <= 1) document.body.classList.remove('locked');
       if (opener instanceof HTMLElement && document.contains(opener)) opener.focus({ preventScroll: true });
     };
   });
+
+  // The on-screen keyboard of iOS lies over the page instead of making it smaller: lift the sheet by what it covers, so that the bar at the
+  // bottom stands right above the keys. Where the page itself shrinks (Android) nothing is covered. Pinch zoom is no keyboard.
+  let covered = $state(0);
+  function keyboard() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const gap = Math.round(window.innerHeight - vv.height - vv.offsetTop);
+    const next = vv.scale < 1.05 && gap > 80 ? gap : 0;
+    const opened = next > 0 && covered === 0;
+    covered = next;
+    const field = document.activeElement;
+    if (opened && field instanceof HTMLElement && body.contains(field)) requestAnimationFrame(() => field.scrollIntoView({ block: 'nearest' }));
+  }
 
   // ---- swipe down to close (phones: below 900 px a sheet comes from the bottom; wider it is a centred dialog and has no grip) ----
   // Pointer events on the grip and the head (touch and mouse); the content follows only while it is scrolled to the very top, with touch events
@@ -165,7 +184,7 @@
   }
 </script>
 
-<div class="sheet-wrap" bind:this={wrap}>
+<div class="sheet-wrap" class:lifted={covered > 0} style:bottom={covered ? `${covered}px` : undefined} bind:this={wrap}>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="backdrop" bind:this={backdrop} onclick={onclose}></div>
   <div class="sheet" class:tall bind:this={sheet} role="dialog" aria-modal="true" aria-label={label ?? title} tabindex="-1" onkeydown={keydown}>
@@ -178,7 +197,9 @@
         <button class="round" onclick={onclose} aria-label={t('close')}><Icon name="close" size={22} /></button>
       </header>
     </div>
-    <div class="body" bind:this={body}>{@render children()}</div>
+    <div class="body" class:footed={!!footer} bind:this={body}>{@render children()}</div>
+    <!-- what the sheet is for (result and main button) stays in reach while the content above scrolls -->
+    {#if footer}<div class="foot">{@render footer()}</div>{/if}
   </div>
 </div>
 
@@ -192,6 +213,9 @@
     box-shadow: 0 -12px 40px rgba(23, 33, 28, 0.25), 0 0 0 1px var(--sheet-edge);
   }
   .sheet.tall { height: 92dvh; }
+  .lifted .sheet { max-height: calc(100% - 8px); }
+  .lifted .foot { padding-bottom: 12px; }
+  .lifted .backdrop { bottom: -100dvh; }
   /* the grip and the head are the handle: a finger there moves the sheet instead of scrolling */
   .zone { touch-action: none; user-select: none; -webkit-user-select: none; }
   .grip { width: 44px; height: 5px; border-radius: 3px; background: var(--hairline); margin: 0 auto 6px; }
@@ -200,6 +224,8 @@
   h2 { font-family: var(--f-display); font-weight: 800; font-size: 26px; letter-spacing: -0.03em; line-height: 1.05; min-width: 0; }
   /* 5px at the sides (taken back by the margin): room for the focus ring (3px outside the field), which the scroll box would cut off */
   .body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 5px calc(24px + var(--safe-b)); margin: 0 -5px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+  .body.footed { padding-bottom: 16px; }
+  .foot { flex-shrink: 0; margin: 0 -20px; padding: 12px 20px calc(12px + var(--safe-b)); border-top: 1.5px solid var(--hairline); background: var(--sheet); display: flex; flex-direction: column; gap: 8px; }
   @keyframes rise { from { transform: translateY(100%); } to { transform: none; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   /* wide screens: a centred dialog instead of a sheet from the bottom */
@@ -213,6 +239,7 @@
     .grip { display: none; }
     .zone { touch-action: auto; user-select: auto; }
     .body { padding-bottom: 24px; }
+    .foot { border-radius: 0 0 36px 36px; padding-bottom: 20px; }
   }
   @keyframes dialog { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: none; } }
 </style>

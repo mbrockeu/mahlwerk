@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { launch, withPage, apiClient } from '../lib.mjs';
+import { launch, withPage, apiClient, food } from '../lib.mjs';
 import { expect } from '../expect.mjs';
 
 let browser; const api = apiClient();
@@ -53,5 +53,37 @@ test('own food: create with nutrients, set piece and drink flag, find it in sear
     await add.getByRole('tab', { name: 'Search' }).click();
     await add.getByRole('searchbox', { name: 'Name, brand or barcode' }).fill('smoke jui');
     await expect(add.getByRole('button', { name: /Smoke Juice/ })).toBeVisible();
+  });
+});
+
+test('amount sheet on a phone with larger text: result and button stay in reach, also above an iOS keyboard', async () => {
+  await api('POST', 'foods', food('Smoke Flour', 340));
+  await withPage(browser, 'sheet-bar', async (page) => {
+    await page.setViewportSize({ width: 302, height: 655 });
+    // iOS: the keyboard covers the page, only the visual viewport gets smaller
+    await page.addInitScript(() => {
+      const vv = new EventTarget(); Object.assign(vv, { scale: 1, offsetTop: 0, height: 655 });
+      Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add to Lunch', exact: true }).click();
+    await page.getByRole('dialog').getByRole('searchbox').first().fill('Smoke Flour');
+    await page.getByRole('dialog').getByRole('button', { name: /^Smoke Flour/ }).first().click();
+    const sheet = page.getByRole('dialog', { name: 'Smoke Flour' });
+    const button = sheet.getByRole('button', { name: 'Add to diary' });
+    await expect(button).toBeVisible();
+    await page.waitForTimeout(500); // the sheet has risen
+    const bottom = async () => { const b = await button.boundingBox(); return b.y + b.height; };
+    assert.ok(await bottom() <= 655, 'in view without scrolling');
+    await sheet.getByRole('textbox').first().focus();
+    await page.evaluate(() => { window.visualViewport.height = 397; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(200);
+    const b = await bottom();
+    assert.ok(b <= 397 && b > 360, `right above the keyboard: ${b}`);
+    const field = await sheet.getByRole('textbox').first().boundingBox();
+    assert.ok(field.y > 0 && field.y + field.height < 397, 'the field is in view too');
+    await page.evaluate(() => { window.visualViewport.height = 655; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(100);
+    assert.ok(await bottom() > 600, 'back at the bottom');
   });
 });

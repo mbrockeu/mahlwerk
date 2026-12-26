@@ -166,6 +166,12 @@ ul { list-style: none; margin: 0; padding: 0; }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
   background: var(--paper); color: var(--text); border: 2px solid var(--field-line);
 }
+/* the bar at the bottom of a sheet: the result on the left, the main button beside it (Sheet `footer`) */
+.footsum { display: flex; align-items: center; gap: 14px; }
+.footsum .btn { flex: 1; min-width: 0; padding: 0 12px; }
+.footsum .res { display: flex; flex-direction: column; gap: 5px; min-width: 104px; }
+.footsum .big { font-size: 30px; line-height: 1; white-space: nowrap; }
+.footsum .unit { margin-left: 4px; font-size: 12px; font-weight: 500; letter-spacing: 0; }
 .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
 .btn.lime { background: var(--lime); color: var(--on-lime); border-color: var(--lime); }
 .btn.quiet-btn { background: transparent; border-color: transparent; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }

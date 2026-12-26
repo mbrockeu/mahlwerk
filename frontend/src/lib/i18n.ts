@@ -44,14 +44,14 @@ const en = {
   // pieces ("2 × slice"): the label of a piece is typed by the person
   pieceToggle: 'Unit', pieceCount: 'Count ({label} = {g})', piecesN: '{n} × {label}', pieceLast: 'last time {n} × {label}',
   pieceSet: 'Set a piece', pieceEdit: 'Change piece',
-  spoon_tl: 'tsp', spoon_tlh: 'tsp heaped', spoon_el: 'tbsp', spoon_elh: 'tbsp heaped',
+  ruleShort: 'rule of thumb', spoon_tl: 'tsp', spoon_tlh: 'tsp heaped', spoon_el: 'tbsp', spoon_elh: 'tbsp heaped',
   spoonAria_tl: 'Teaspoon, level', spoonAria_tlh: 'Teaspoon, heaped', spoonAria_el: 'Tablespoon, level', spoonAria_elh: 'Tablespoon, heaped',
   spoonName_tl: 'Teaspoon', spoonName_el: 'Tablespoon', spoonEdit: 'Adjust spoon', spoonRemove: 'Back to rule of thumb',
-  spoonChange: 'If that is off for you, adjust the spoon.', spoonTitle: 'How much does one level spoon of this food weigh? The other spoons follow.',
+  spoonTitle: 'How much does one level spoon of this food weigh? The other spoons follow.',
   spoonReplaces: 'This replaces your piece “{label}” of this food.', pieceTitle: 'What is one piece?', pieceName: 'Name', pieceNameHint: 'for example slice',
   pieceNameDefault: 'Piece', pieceGrams: 'Weight of one piece ({unit})', pieceSave: 'Save piece', pieceRemove: 'Remove piece',
   pieceBad: 'Give the piece a name (up to 30 characters) and a weight above 0 up to 5000.', pieceHelp: 'Say it once, then count pieces next time.',
-  pieceCountDefault: 'Count ({label} ≈ {g})', pieceDefaultNote: '≈ Rule of thumb: 1 × {label} is about {g}.', pieceDefaultChange: 'If that is off for you, change the piece – yours then applies.',
+  pieceCountDefault: 'Count ({label} ≈ {g})', 
   // swapping the food of an entry (the photo saw nuts, the scan finds the real product)
   swapOpen: 'Other food', swapTitle: 'Swap food', swapNote: 'Replaces: {name}', swapSave: 'Swap', swapped: 'Swapped for {name}',
   // a share of a whole (cake of 1250 g cut into 8, ate 2)
@@ -435,7 +435,6 @@ const en = {
   cn_demo_data: 'Demo data', cnD_demo_data: 'Lets people fill their diary with invented data.',
   cn_access_tokens: 'Access keys', cnD_access_tokens: 'Personal keys for scripts and home automation; off: every key stops working.',
   cn_cookidoo: 'Cookidoo', cnD_cookidoo: 'Takes recipes over from a shared Cookidoo account as foods with values per portion.',
-  
   admCookidooError: 'Last error: {reason}',
   cookidooRef: 'Recipe link or ID', cookidooPerPortion: 'values per portion', cookidooMakes: 'makes {n} portions',
   cookidooIncomplete: 'Some values are missing; they stay empty.',
@@ -859,14 +858,14 @@ const de: Record<Key, string> = {
   // Stück („2 × Scheibe“): die Bezeichnung tippt die Person selbst
   pieceToggle: 'Einheit', pieceCount: 'Anzahl ({label} = {g})', piecesN: '{n} × {label}', pieceLast: 'zuletzt {n} × {label}',
   pieceSet: 'Stück festlegen', pieceEdit: 'Stück ändern',
-  spoon_tl: 'TL', spoon_tlh: 'TL gehäuft', spoon_el: 'EL', spoon_elh: 'EL gehäuft',
+  ruleShort: 'Richtwert', spoon_tl: 'TL', spoon_tlh: 'TL gehäuft', spoon_el: 'EL', spoon_elh: 'EL gehäuft',
   spoonAria_tl: 'Teelöffel, gestrichen', spoonAria_tlh: 'Teelöffel, gehäuft', spoonAria_el: 'Esslöffel, gestrichen', spoonAria_elh: 'Esslöffel, gehäuft',
   spoonName_tl: 'Teelöffel', spoonName_el: 'Esslöffel', spoonEdit: 'Löffel anpassen', spoonRemove: 'Zurück zum Richtwert',
-  spoonChange: 'Stimmt das bei dir nicht, passe den Löffel an.', spoonTitle: 'Wie viel wiegt ein gestrichener Löffel davon? Die anderen Löffel richten sich danach.',
+  spoonTitle: 'Wie viel wiegt ein gestrichener Löffel davon? Die anderen Löffel richten sich danach.',
   spoonReplaces: 'Das ersetzt dein Stück „{label}“ bei diesem Lebensmittel.', pieceTitle: 'Was ist ein Stück?', pieceName: 'Name', pieceNameHint: 'z. B. Scheibe',
   pieceNameDefault: 'Stück', pieceGrams: 'Gewicht eines Stücks ({unit})', pieceSave: 'Stück speichern', pieceRemove: 'Stück entfernen',
   pieceBad: 'Gib dem Stück einen Namen (bis 30 Zeichen) und ein Gewicht über 0 bis 5000.', pieceHelp: 'Einmal festlegen, beim nächsten Mal Stück zählen.',
-  pieceCountDefault: 'Anzahl ({label} ≈ {g})', pieceDefaultNote: '≈ Richtwert: 1 × {label} sind etwa {g}.', pieceDefaultChange: 'Stimmt das bei dir nicht, ändere das Stück – dann gilt deins.',
+  pieceCountDefault: 'Anzahl ({label} ≈ {g})', 
   swapOpen: 'Anderes Lebensmittel', swapTitle: 'Lebensmittel tauschen', swapNote: 'Ersetzt: {name}', swapSave: 'Austauschen', swapped: 'Getauscht gegen {name}',
   splitOpen: 'Aufteilen', splitTitle: 'Ganzes wiegen, sagen in wie viele Teile geteilt und wie viele gegessen.', splitTotal: 'Ganzes ({unit})',
   splitParts: 'Teile', splitEaten: 'Gegessen', splitResult: '= {g} (1 Teil = {one})', splitTake: 'Menge übernehmen', splitBad: 'Ganzes über 0, Teile über 0, gegessen höchstens so viele wie Teile, insgesamt bis 5000.',
@@ -1243,7 +1242,6 @@ const de: Record<Key, string> = {
   cn_demo_data: 'Demodaten', cnD_demo_data: 'Nutzer können ihr Tagebuch mit erfundenen Daten füllen.',
   cn_access_tokens: 'Zugriffsschlüssel', cnD_access_tokens: 'Persönliche Schlüssel für Skripte und Hausautomation; aus: kein Schlüssel gilt mehr.',
   cn_cookidoo: 'Cookidoo', cnD_cookidoo: 'Übernimmt Rezepte aus einem gemeinsamen Cookidoo-Konto als Lebensmittel mit Werten je Portion.',
-  
   admCookidooError: 'Letzter Fehler: {reason}',
   cookidooRef: 'Rezept-Link oder ID', cookidooPerPortion: 'Werte je Portion', cookidooMakes: 'ergibt {n} Portionen',
   cookidooIncomplete: 'Einige Werte fehlen; sie bleiben leer.',

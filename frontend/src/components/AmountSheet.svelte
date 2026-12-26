@@ -366,9 +366,7 @@
     <button class="step" onclick={() => stepBy(-1)} disabled={!valid || (amount as number) <= step} aria-label={t('stepLess', { s: stepText })}>−</button>
     <button class="step" onclick={() => stepBy(1)} aria-label={t('stepMore', { s: stepText })}>+</button>
   </div>
-  {#if pieceNote}<p class="note">{pieceNote}</p>{/if}
-  {#if spoon && counted && !spoons?.own}<p class="note">{t('pieceDefaultNote', { label: counted.label, g: `${fmt(counted.grams, 1)} ${unit}` })}{editable ? ` ${t('spoonChange')}` : ''}</p>
-  {:else if typical && plainPiece && piece}<p class="note">{t('pieceDefaultNote', { label: plabel, g: `${fmt(piece.grams, 0)} ${unit}` })}{editable ? ` ${t('pieceDefaultChange')}` : ''}</p>{/if}
+  {#if pieceNote}<p class="note">{pieceNote}{counted && (spoon ? !spoons?.own : typical) ? ` · ≈ ${t('ruleShort')}` : ''}</p>{/if}
   {#if servings != null && servings !== 1 && Number.isInteger(servings * 2)}
     <p class="note">= {t('portionsN', { n: fmt(servings, 1) })}</p>
   {/if}
@@ -451,28 +449,28 @@
     {#if drink == null}<p class="note">{t('drinkHint')}</p>{/if}
   {/if}
 
-  <div class="result" aria-live="polite">
-    <span class="big display">{kcal == null ? '–' : fmt(Math.round(kcal))}<span class="mono unit"> kcal</span></span>
-    <span class="macros mono">
-      <span>{t('protein')} {calc(p100.protein) == null ? '–' : fmt(calc(p100.protein) as number, 1)}</span> ·
-      <span>{t('carbs')} {calc(p100.carbs) == null ? '–' : fmt(calc(p100.carbs) as number, 1)}</span> ·
-      <span>{t('fat')} {calc(p100.fat) == null ? '–' : fmt(calc(p100.fat) as number, 1)} g</span>
-    </span>
-  </div>
   {#if p100.kcal == null}<p class="note warn">{t('noEnergy')}</p>{/if}
-  {#if error}<p class="note warn" role="alert">{error}</p>{/if}
-
-  <button class="btn primary" onclick={save} disabled={saving}>{entry ? t('saveChange') : replace ? t('swapSave') : t('saveToDiary')}</button>
   {#if entry}
     <button class="btn danger" onclick={remove} disabled={saving}>{confirming ? t('confirmDelete') : t('deleteEntry')}</button>
   {/if}
+  {#snippet footer()}
+    {#if error}<p class="note warn" role="alert">{error}</p>{/if}
+    <div class="footsum">
+      <div class="res" aria-live="polite">
+        <span class="big display">{kcal == null ? '–' : fmt(Math.round(kcal))}<span class="mono unit"> kcal</span></span>
+        <span class="macros mono">{#each [['protein', p100.protein], ['carbs', p100.carbs], ['fat', p100.fat]] as const as [k, v]}<span><i class="dot {k}" aria-hidden="true"></i><span class="sr-only">{t(k)} </span>{calc(v) == null ? '–' : fmt(calc(v) as number, 0)}</span>{/each}<span>g</span></span>
+      </div>
+      <button class="btn primary" onclick={save} disabled={saving}>{entry ? t('saveChange') : replace ? t('swapSave') : t('saveToDiary')}</button>
+    </div>
+  {/snippet}
 </Sheet>
 
 <style>
   .who h3 { font-size: 18px; font-weight: 600; line-height: 1.2; }
   .swap { align-self: flex-start; min-height: 44px; padding: 0 12px; font-size: 14px; }
-  .meals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0; }
-  .meals .chip { justify-content: center; }
+  .meals { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; flex-shrink: 0; }
+  .meals .chip { justify-content: center; padding: 0 4px; font-size: 13px; letter-spacing: -0.01em; min-width: 0; }
+  @media (max-width: 349px) { .meals { grid-template-columns: 1fr 1fr; } .meals .chip { font-size: 14px; } }
   .quick { display: flex; flex-wrap: wrap; gap: 8px; }
   .grow { flex: 1; }
   .unitrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -486,9 +484,8 @@
   .amountrow { display: flex; align-items: flex-end; gap: 8px; }
   .step { flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--field-line); background: var(--paper); color: inherit; font-size: 26px; line-height: 1; }
   .step:disabled { opacity: 0.4; }
-  .result { background: var(--deep); color: var(--on-deep); border-radius: 28px 28px 28px 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; }
-  .big { font-size: 44px; line-height: 1; }
-  .unit { margin-left: 6px; font-size: 14px; font-weight: 500; letter-spacing: 0; }
-  .macros { font-size: 12px; color: #cfd6cc; }
+  .macros { font-size: 12px; color: var(--quiet); display: flex; gap: 8px; }
   .macros span { white-space: nowrap; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 4px 4px 4px 1px; margin-right: 3px; border: 1px solid color-mix(in srgb, var(--text) 25%, transparent); }
+  .dot.protein { background: var(--orange); } .dot.carbs { background: var(--lime); } .dot.fat { background: var(--pink); }
 </style>

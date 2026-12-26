@@ -28,10 +28,10 @@ test('spoons: two heaped teaspoons of sugar, then an own teaspoon weight', async
     const count = sheet.getByRole('textbox').first();
     await expect(count).toHaveValue('1');
     await sheet.getByRole('button', { name: '2 ×', exact: true }).click();
-    await expect(sheet.getByText('= 10 g', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('= 10 g · ≈ rule of thumb', { exact: true })).toBeVisible();
     await sheet.getByRole('button', { name: 'Teaspoon, heaped' }).click(); // the count stays, the weight grows
     await expect(count).toHaveValue('2');
-    await expect(sheet.getByText('= 16 g', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('= 16 g · ≈ rule of thumb', { exact: true })).toBeVisible();
     await sheet.getByRole('button', { name: 'Adjust spoon' }).click();
     await sheet.getByLabel(/^Weight of one piece/).fill('4');
     await sheet.getByRole('button', { name: 'Save piece' }).click();
