@@ -658,7 +658,7 @@ def test_demo_data_has_steps_energy_and_two_to_four_workouts_a_week_and_goes_awa
     assert created["activity"] == 30 and created["workouts"] > 0
     rows = c.get("/api/v1/activity?days=30").json()
     assert all(r["steps"] and r["active_kcal"] and r["source"] == "demo" for r in rows)
-    assert all(1000 < r["steps"] < 30000 and 50 < r["active_kcal"] < 2500 for r in rows)
+    assert all(300 < r["steps"] < 30000 and 40 < r["active_kcal"] < 2500 for r in rows)  # today has 20 to 50 % of a day
     by_week: dict = {}
     for r in rows:
         week = date.fromisoformat(r["day"]).isocalendar()[:2]

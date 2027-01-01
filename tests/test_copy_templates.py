@@ -114,9 +114,11 @@ def test_copied_entries_can_be_removed_again(client, food):
 
 def test_copied_demo_entries_become_real(duo):
     ann, _ = duo
-    ann.post("/api/v1/me/demo-data", json={"days": 3})
+    ann.post("/api/v1/me/demo-data", json={"days": 14})
     from datetime import date, timedelta
-    day = (date.today() - timedelta(days=1)).isoformat()
+    days = ((date.today() - timedelta(days=n)).isoformat() for n in range(1, 14))
+    # the demo data leaves out about every twelfth day (seeded by the date), so yesterday may be empty: take the latest day with entries
+    day = next(x for x in days if ann.get(f"/api/v1/diary/{x}").json()["totals"]["kcal"] > 0)
     target = "2020-01-01"
     assert copy(ann, {"from_day": day}, day=target).status_code == 201
     ann.delete("/api/v1/me/demo-data")

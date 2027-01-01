@@ -79,7 +79,7 @@ def test_generate_fills_days_sets_goal_and_reports(ann):
     assert days[-1]["logged"] and sum(not d["logged"] for d in days) <= 8
     for d in days[:-1]:
         if d["logged"]:
-            assert 1600 <= d["kcal"] <= 2500
+            assert 1500 <= d["kcal"] <= 2800  # goal 2100, up to +15 % at weekends and +12 % after a short night
     today = ann.get(f"/api/v1/diary/{day()}").json()
     assert today["meals"]["breakfast"]["entries"] and today["meals"]["lunch"]["entries"]
     assert not today["meals"]["dinner"]["entries"] and not today["meals"]["snack"]["entries"]
@@ -91,7 +91,7 @@ def test_default_goal_is_not_reported_when_the_user_has_one(ann):
     assert ann.post(DEMO, json={"days": 7}).json()["goal_set"] is False
     assert ann.get("/api/v1/me").json()["goal"]["kcal"] == 1800
     logged = [d["kcal"] for d in history(ann, 7)[:-1] if d["logged"]]
-    assert logged and all(1400 <= k <= 2100 for k in logged)
+    assert logged and all(1400 <= k <= 2400 for k in logged)  # 1800 * 1.15 * 1.12 = 2318
 
 
 def test_body_is_optional_and_days_are_validated(ann):
@@ -154,12 +154,12 @@ def test_demo_foods_are_own_foods_without_the_demo_marker_in_the_api(ann):
 def test_editing_a_demo_food_makes_it_a_real_one(ann):
     ann.post(DEMO, json={"days": 7})
     made = ann.get("/api/v1/foods").json()  # picked at random by date, so no fixed names
-    banana, other = made[0], made[1]["name"]
+    banana, other = made[0], made[1]["id"]
     edited = ann.put(f"/api/v1/foods/{banana['id']}", json={"name": banana["name"], "per_100": {"kcal": 90}})
     assert edited.status_code == 200 and "demo" not in edited.json()
     ann.delete(DEMO)
     assert ann.get(f"/api/v1/foods/{banana['id']}").status_code == 200  # survives the cleanup
-    assert ann.get("/api/v1/foods", params={"q": other}).json() == []  # untouched demo foods are gone
+    assert ann.get(f"/api/v1/foods/{other}").status_code == 404  # untouched demo foods are gone
 
 
 def test_delete_removes_exactly_the_demo_data(ann, food):
