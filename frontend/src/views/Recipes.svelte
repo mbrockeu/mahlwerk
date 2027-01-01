@@ -243,8 +243,8 @@
     {#if items && items.length === 0 && groups.length === 0}
       <section class="invite" aria-labelledby="rec-empty">
         <span class="mark" aria-hidden="true"><Icon name="pot" size={34} stroke={2} /></span>
-        <h2 id="rec-empty" class="display">{t('recipesEmptyTitle')}</h2>
-        <p>{t('recipesEmptyText')}</p>
+        <h2 id="rec-empty" class="display">{t(viewOnly() ? 'voNoRecipes' : 'recipesEmptyTitle')}</h2>
+        {#if !viewOnly()}<p>{t('recipesEmptyText')}</p>{/if}
         {#if !viewOnly()}<button class="btn lime" onclick={() => openRecipe({ recipe: null })}>{t('newRecipe')}</button>{/if}
       </section>
     {:else if items}

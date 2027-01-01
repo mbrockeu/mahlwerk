@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import { fmt, t } from '../lib/i18n';
   import type { Expenditure, Goal } from '../lib/types';
 
@@ -35,7 +36,7 @@
     </svg>
     <p class="how">{how}</p>
     <p class="note">{t(`expMethod_${exp.method ?? 'rule'}` as 'expMethod_rule')}</p>
-    {#if goal}<p class="gap">{gapText}</p>{:else}<p class="note">{t('expNoGoal')}</p>{/if}
+    {#if goal}<p class="gap">{gapText}</p>{:else if !viewOnly()}<p class="note">{t('expNoGoal')}</p>{/if}
     <p class="note">{t('expNote')}</p>
   </div>
 {:else}

@@ -5,6 +5,7 @@
   import { reducedMotion } from '../lib/motion.svelte';
   import { navigate, router, setQuery } from '../lib/router.svelte';
   import { resetTour, ui } from '../lib/store.svelte';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import Sheet from './Sheet.svelte';
 
   // The help (menu, rail, evaluation page): the tour of the day view, then every card of the evaluation – what it shows,
@@ -50,11 +51,11 @@
 
 <Sheet title={t('hlpTitle')} onclose={close} tall>
   <div class="help">
-    <section class="entry tour" aria-labelledby="hlp-tour">
+    {#if !viewOnly()}<section class="entry tour" aria-labelledby="hlp-tour">
       <h3 id="hlp-tour">{t('hlpTourT')}</h3>
       <p>{t('hlpTourText')}</p>
       <button class="btn primary" onclick={startTour}>{t('hlpTourStart')}</button>
-    </section>
+    </section>{/if}
 
     <div class="sec-head">
       <h2 class="display">{t('historyTitle')}</h2>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { viewer } from '../lib/viewOnly.svelte';
   import { onMount } from 'svelte';
   import BadgeMark from '../components/BadgeMark.svelte';
   import Icon from '../components/Icon.svelte';
@@ -20,7 +21,7 @@
       const r = await api.badges();
       data = r;
       fresh = new Set(r.new);
-      if (r.new.length) void api.badgesSeen(r.new).catch(() => {}); // looking at the wall counts as seeing them
+      if (r.new.length && !viewer()) void api.badgesSeen(r.new).catch(() => {}); // looking at the wall counts as seeing them
     } catch (err) {
       error = err instanceof ApiError ? String(err.status || err.message) : 'error';
     }
@@ -50,7 +51,7 @@
   </div>
 
   {#if !playful}
-    <p class="note">{t('badgesOff')} <a href="#/profile/look">{t('profile')}</a></p>
+    <p class="note">{#if viewer()}{t('voBadgesOff')}{:else}{t('badgesOff')} <a href="#/profile/look">{t('profile')}</a>{/if}</p>
   {:else if error && !data}
     <div class="error-box"><p>{t('loadFailed', { reason: error })}</p></div>
   {:else if !data}

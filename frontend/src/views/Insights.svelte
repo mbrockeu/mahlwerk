@@ -246,7 +246,7 @@
   const list = new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' });
   function hintText(h: InsightHint): string {
     const p: Record<string, string | number> = {};
-    let key = `hint_${h.code}`;
+    let key = h.code === 'few_days' && viewOnly() ? 'voHintFewDays' : `hint_${h.code}`;
     for (const [k, v] of Object.entries(h.params)) {
       if (k === 'top') {
         const names = (Array.isArray(v) ? v : v ? [v] : []).map(String);
@@ -455,7 +455,7 @@
       {#if logged === 0}
         <section class="empty">
           <h2 class="display">{t('insEmptyTitle')}</h2>
-          <p>{t('insEmptyText')}</p>
+          <p>{t(viewOnly() ? 'voInsEmptyText' : 'insEmptyText')}</p>
           <button class="btn primary" onclick={() => { ui.day = ui.today; navigate('today'); }}>{t('insToToday')}</button>
         </section>
       {:else if avg}
@@ -540,7 +540,7 @@
                 {#if comp}<p class="comp">{compText}</p>{:else if compFew}<p class="note">{t('wtCompFew')}</p>{/if}
                 <WeightChart from={data.range.from} to={data.range.to} today={ui.today} weight={data.weight} raw={rawWeights} />
               {:else}
-                <p class="note">{t('wtNone')} <a href="#/weight">{t('wtAdd')}</a></p>
+                <p class="note">{t('wtNone')}{#if !viewOnly()} <a href="#/weight">{t('wtAdd')}</a>{/if}</p>
                 {#if balance != null}
                   <div class="kpis"><div><span class="micro quiet">{t('wtBalance')}</span>
                     <span class="num display">{balance > 0 ? '+' : ''}{fmt(balance)}<small class="mono"> {t('wtPerDay')}</small></span>

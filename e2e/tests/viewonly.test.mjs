@@ -76,7 +76,7 @@ test('the viewer of the iPad app: states, age of the data, the core refuses writ
     await expect(page.getByRole('heading', { name: 'Fetching your diary' })).toBeVisible();
     await tell({ state: 'ready', as_of: new Date(Date.now() - 5 * 86400000).toISOString(), health: 'off' });
     await expect(page.getByTestId('view-band')).toContainText('a few days old');
-    await expect(page.getByText('this iPad may not read them').first()).toBeVisible();
+    await expect(page.getByText('Nothing came from Apple Health').first()).toBeVisible();
     await tell({ state: 'ready', as_of: new Date().toISOString(), health: 'ok' });
     await expect(page.getByTestId('view-band')).toContainText('As of today');
     await page.getByTestId('view-band').getByRole('button', { name: 'Update' }).click();
@@ -86,6 +86,14 @@ test('the viewer of the iPad app: states, age of the data, the core refuses writ
   await withPage(browser, 'viewonly-viewer-pages', async (page) => {
     await page.addInitScript(() => { window.mahlwerkDevice = { model: 'iPad', viewer: { state: 'ready', as_of: new Date().toISOString(), health: 'ok' } }; });
     await page.goto('/');
+    await expect(page.getByText('No value for this day.')).toBeVisible();
     await onlyLooking(page);
+    // empty or not: no page asks for logging, and opening one writes nothing by itself (the refusal would show as a toast)
+    for (const at of ['', 'history?range=30', 'history?range=30&tab=food', 'history?range=30&tab=body', 'history?range=30&tab=nutrients', 'products', 'recipes', 'weight', 'badges', 'profile/look', 'profile/about']) {
+      await page.goto(`/#/${at}`);
+      await page.waitForTimeout(700);
+      const text = await page.locator('#app').innerText();
+      assert.doesNotMatch(text, /tap to (enter|edit)|keep logging|log a meal|add weight|set goal|set a (daily )?goal|your first recipe|only look here/i, at);
+    }
   });
 });

@@ -105,13 +105,13 @@
       </ul>
     </div>
   {/if}
-  {#if activity.steps == null && activity.active_kcal == null && !activity.workouts.length}<p class="note">{t('actNoValue')}</p>{/if}
+  {#if activity.steps == null && activity.active_kcal == null && !activity.workouts.length}<p class="note">{t(viewOnly() ? 'voActNoValue' : 'actNoValue')}</p>{/if}
 
   {#if activity.workouts.length}<ul class="workouts" aria-label={t('actWorkoutsToday')}>
     {#each activity.workouts as w (w.id)}
       <li>
         <button class="wrow" disabled={viewOnly()} onclick={() => openWorkout({ day, workout: w })}
-          aria-label={t('actWorkoutAria', { kind: kindName(w), minutes: fmt(Math.round(w.minutes)), kcal: kcalText(w) })}>
+          aria-label={t(viewOnly() ? 'voWorkoutAria' : 'actWorkoutAria', { kind: kindName(w), minutes: fmt(Math.round(w.minutes)), kcal: kcalText(w) })}>
           <span class="ico" aria-hidden="true"><Icon name={kindInfo(w.kind).icon} size={22} /></span>
           <span class="t"><strong>{kindName(w)}</strong><small>{detail(w)}</small></span>
           <span class="v mono">{kcalText(w)}</span>
