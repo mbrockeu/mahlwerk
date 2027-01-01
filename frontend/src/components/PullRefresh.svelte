@@ -3,6 +3,7 @@
   import { t } from '../lib/i18n';
   import { reducedMotion } from '../lib/motion.svelte';
   import { pullIntent, pullOffset, pullReady, PULL_THRESHOLD } from '../lib/pull';
+  import { askViewer, viewer } from '../lib/viewOnly.svelte';
   import { changed, loadMe } from '../lib/store.svelte';
 
   // Pull to refresh for the home-screen app only (Safari in the browser has its own). It reloads the data, never the page.
@@ -75,7 +76,7 @@
     const shown = new Promise((r) => setTimeout(r, MIN_SHOWN));
     // The profile is read here (it is not a view that listens); every view that watches `ui.version` loads its data again.
     try {
-      await Promise.all([loadMe(), shown]);
+      await Promise.all([viewer() ? askViewer('refresh') : loadMe(), shown]);
     } catch {
       // offline or a failed request: the views try again and show their own error; the indicator must not stay
     }

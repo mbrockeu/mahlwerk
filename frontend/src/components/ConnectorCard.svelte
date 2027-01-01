@@ -97,6 +97,6 @@
   .cmd code { flex: 1; min-width: 0; font-family: var(--f-mono); font-size: 12.5px; padding: 6px 0; background: none; overflow-wrap: anywhere; }
   .cp { width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text); }
   .cp:hover { background: var(--stone); }
-  @media (min-width: 900px) { .cn.open { grid-column: 1 / -1; } }
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) { .cn.open { grid-column: 1 / -1; } }
   @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 </style>

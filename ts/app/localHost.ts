@@ -62,7 +62,15 @@ export interface LocalOptions {
   /** More MAHLWERK_* settings (e.g. MAHLWERK_SINGLE_USER, MAHLWERK_CONTACT); APP_ENV wins over them. */
   env?: Record<string, string | undefined>;
   now?: () => number;
+  /** The iPad app shows the diary of the iPhone (ts/PORTING.md "Viewer"): every write but the two of the native side is refused. */
+  viewer?: boolean;
 }
+
+/** What the native side may still do in the viewer: read in a backup, and the Health values. Nothing else writes, and no backup is
+ * made of what is only a copy (it would stand beside the iPhone's own). */
+const VIEWER_WRITES = new Set(['/api/v1/me/backup/restore', '/api/v1/health/sync']);
+const viewerRefuses = (method: string, path: string): boolean =>
+  (method !== 'GET' && method !== 'HEAD' && !VIEWER_WRITES.has(path)) || path === '/api/v1/me/backup';
 
 export async function openLocal(opts: LocalOptions): Promise<{ ctx: Ctx; dispatch: Dispatch }> {
   const db = await openNativeDb(opts.bridge, opts.schemaSql, opts.migrations);
@@ -86,6 +94,7 @@ export async function openLocal(opts: LocalOptions): Promise<{ ctx: Ctx; dispatc
       return { status: 413, body: { detail: `request body too large (at most ${limitFor(path)} bytes)` } };
     }
     const body = WRITE_METHODS.includes(method) && path.startsWith('/api/') ? raw : new Uint8Array(0); // like the server: no other body is read
+    if (opts.viewer && viewerRefuses(method, path)) return errorRes(new HttpError(403, 'view only'));
     try {
       const routed = await routeRequest({
         method, path, params: {}, query: new URLSearchParams(query.replace(/^\?/, '')), headers: lower, body: undefined, raw: body,

@@ -4,6 +4,7 @@
   import { api, ApiError } from '../lib/api';
   import { clock, fromLocalInput, hoursMinutes, pad, toLocalInput } from '../lib/date';
   import { fmt, t } from '../lib/i18n';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import { Tweened, easeOut } from '../lib/motion.svelte';
   import { toast } from '../lib/store.svelte';
   import type { Fast, Fasting } from '../lib/types';
@@ -159,13 +160,13 @@
         </div>
       </div>
       {#if reached}<p class="calm">{t('fastReached', { goal: goalText })}</p>{/if}
-      <div class="acts">
+      {#if !viewOnly()}<div class="acts">
         <button class="btn lime end" onclick={stop} disabled={busy}>{t('fastEnd')}</button>
         <button class="round edit-btn" onclick={() => (editing ? (editing = false) : openEdit(current))} aria-label={t('fastEdit')} aria-expanded={editing}><Icon name="edit" size={20} /></button>
-      </div>
+      </div>{/if}
       {#if editing}{@render editor(current)}{/if}
     </section>
-  {:else}
+  {:else if !viewOnly()}
     <section class="fast idle" aria-label={t('fastTitle')}>
       <div class="rowline">
         <button class="start" onclick={start} disabled={busy}>

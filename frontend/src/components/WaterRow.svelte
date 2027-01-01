@@ -5,6 +5,7 @@
   import { DEFAULT_GLASSES } from '../lib/goals';
   import { fmt, t } from '../lib/i18n';
   import { Tweened, easeOut } from '../lib/motion.svelte';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import { toast, ui } from '../lib/store.svelte';
 
   // Water of one day as a row of glass strokes (one stroke = one glass), with quick buttons.
@@ -71,12 +72,12 @@
   <div class="glasses" role="img" aria-label={t('waterAria', { ml: litres(total), goal: litres(goalMl) })} class:full={reached}>
     {#each strokes as f}<span class="g"><i style="height:{f * 100}%"></i></span>{/each}
   </div>
-  <div class="btns">
+  {#if !viewOnly()}<div class="btns">
     <button class="minus" disabled={ml === 0} onclick={takeBack} aria-label={t('waterTakeBackAria', { n: back })}>{t('waterTakeBack', { n: back })}</button>
     {#each sizes as size (size)}
       <button class="add" onclick={() => pick(size)} aria-label={t('waterAddAria', { n: size })}>{t(sizes.length > 2 ? 'waterAddShort' : 'waterAdd', { n: size })}</button>
     {/each}
-  </div>
+  </div>{/if}
 </section>
 
 <style>
@@ -103,5 +104,5 @@
     .btns { flex-wrap: wrap; }
     .btns button { white-space: normal; flex: 1 1 auto; padding: 4px 10px; overflow-wrap: anywhere; }
   }
-  @media (min-width: 900px) { .water { justify-content: center; gap: 16px; padding: 18px 18px 18px 22px; } .glasses { height: 56px; } }
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) { .water { justify-content: center; gap: 16px; padding: 18px 18px 18px 22px; } .glasses { height: 56px; } }
 </style>

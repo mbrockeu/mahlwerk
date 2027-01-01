@@ -3,6 +3,7 @@ import { api, hooks, view } from './api';
 import { t } from './i18n';
 import { today } from './date';
 import { DEMO } from './demo';
+import { viewer, viewOnly } from './viewOnly.svelte';
 import { isPortionEntry, isPortionFood } from './portion';
 import type { Account, BadgeCode, SignInMode, Food, Entry, Me, Meal, Recipe, VisionState, Workout } from './types';
 
@@ -81,9 +82,13 @@ export function mealByTime(date = new Date()): Meal {
   return 'dinner';
 }
 
-export const openAdd = (meal: Meal, day = ui.day, tab: AddTab = 'search', photo = false) => { ui.add = { meal, day, tab, photo }; };
+/** Where nothing can be logged, the dialogs for it do not open: the person reads why instead. */
+const lookOnly = () => { if (!viewOnly()) return false; toast(t(viewer() ? 'voBlockedPhone' : 'voBlocked')); return true; };
+hooks.viewOnly = () => { lookOnly(); };
+export const openAdd = (meal: Meal, day = ui.day, tab: AddTab = 'search', photo = false) => { if (lookOnly()) return; ui.add = { meal, day, tab, photo }; };
 export const closeAdd = () => { ui.add = null; };
 export const openAmount = (req: AmountRequest) => {
+  if (lookOnly()) return;
   const back = ui.add ? { ...ui.add } : undefined;  // the add sheet keeps its meal, tab and search text up to date in ui.add
   ui.add = null;
   const replace = req.replace ?? back?.replace;
@@ -97,11 +102,11 @@ export const openSwap = (entry: Entry, day: string) => { ui.amount = null; ui.ad
 export const backToAdd = () => { const back = ui.amount?.back; ui.amount = null; if (back) ui.add = back; };
 /** True while an admin looks at the built-in demo account: shared products and recipes are read-only there (the server says no as well). */
 export const viewingDemo = () => ui.me?.demo_account?.viewing === true;
-export const openEditor = (req: EditorRequest) => { if (viewingDemo()) { toast(t('demoAcctBlocked')); return; } ui.editor = req; };
-export const openRecipe = (req: RecipeRequest) => { if (viewingDemo()) { toast(t('demoAcctBlocked')); return; } ui.recipe = req; };
-export const openWorkout = (req: WorkoutRequest) => { ui.workout = req; };
+export const openEditor = (req: EditorRequest) => { if (lookOnly()) return; if (viewingDemo()) { toast(t('demoAcctBlocked')); return; } ui.editor = req; };
+export const openRecipe = (req: RecipeRequest) => { if (lookOnly()) return; if (viewingDemo()) { toast(t('demoAcctBlocked')); return; } ui.recipe = req; };
+export const openWorkout = (req: WorkoutRequest) => { if (lookOnly()) return; ui.workout = req; };
 /** Photo recognition can be offered: the connector is on and configured, and this is not the demo account (it has no write access). The demo SITE has the mock. */
-export const visionReady = (kind: 'meal' | 'recipe' = 'meal') => ui.vision?.ready === true && (ui.vision.kinds ?? ['meal', 'recipe']).includes(kind) && !viewingDemo();
+export const visionReady = (kind: 'meal' | 'recipe' = 'meal') => ui.vision?.ready === true && (ui.vision.kinds ?? ['meal', 'recipe']).includes(kind) && !viewingDemo() && !viewOnly();
 /** Asks the server whether photo recognition is ready (a failure means: not offered). */
 export async function loadVision(): Promise<void> {
   try { ui.vision = await api.visionStatus(); } catch { ui.vision = { enabled: false, configured: false, ready: false, per_hour: 0 }; }
@@ -115,7 +120,7 @@ let badgeTimer = 0;
 export function checkBadges() {
   clearTimeout(badgeTimer);
   badgeTimer = window.setTimeout(async () => {
-    if (ui.me?.settings?.playful === false || ui.moment) return;
+    if (ui.me?.settings?.playful === false || ui.moment || viewOnly()) return;
     try {
       const { new: fresh } = await api.badges();
       if (!fresh.length || ui.moment) return;

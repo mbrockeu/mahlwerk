@@ -183,7 +183,7 @@
   .row .field input, .icard .add .field input { background: var(--paper); }
   .sub { font-family: var(--f-display); font-weight: 800; font-size: 20px; letter-spacing: -0.02em; margin-top: 6px; }
   .check { background: var(--stone); }
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) {
     .row { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     .reset { flex-basis: 100%; }
     .add { max-width: 520px; }

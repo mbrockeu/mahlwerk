@@ -6,6 +6,7 @@
   import { api, ApiError } from '../lib/api';
   import { shiftDay, weekdayInitial, weekdayLong, weekStart } from '../lib/date';
   import { fmt, t } from '../lib/i18n';
+  import { viewer, viewOnly } from '../lib/viewOnly.svelte';
   import { changed, openWorkout, toast } from '../lib/store.svelte';
   import { clock, kindInfo } from '../lib/workouts';
   import type { ActivitySource, DayActivity, Workout } from '../lib/types';
@@ -59,7 +60,7 @@
     <div class="tr">
       {#if sourceText}<span class="src mono" title={t('actSource', { source: sourceText })}>{sourceText}</span>{/if}
       <!-- wide screens: the add button moves up here, so the card is not much taller than the water card beside it -->
-      <button class="addw-s" onclick={() => openWorkout({ day, workout: null })}><Icon name="plus" size={16} stroke={2.6} />{t('actAddWorkout')}</button>
+      {#if !viewOnly()}<button class="addw-s" onclick={() => openWorkout({ day, workout: null })}><Icon name="plus" size={16} stroke={2.6} />{t('actAddWorkout')}</button>{/if}
     </div>
   </div>
 
@@ -109,7 +110,7 @@
   {#if activity.workouts.length}<ul class="workouts" aria-label={t('actWorkoutsToday')}>
     {#each activity.workouts as w (w.id)}
       <li>
-        <button class="wrow" onclick={() => openWorkout({ day, workout: w })}
+        <button class="wrow" disabled={viewOnly()} onclick={() => openWorkout({ day, workout: w })}
           aria-label={t('actWorkoutAria', { kind: kindName(w), minutes: fmt(Math.round(w.minutes)), kcal: kcalText(w) })}>
           <span class="ico" aria-hidden="true"><Icon name={kindInfo(w.kind).icon} size={22} /></span>
           <span class="t"><strong>{kindName(w)}</strong><small>{detail(w)}</small></span>
@@ -118,14 +119,15 @@
       </li>
     {/each}
   </ul>{/if}
-  <button class="addw" onclick={() => openWorkout({ day, workout: null })}>
+  {#if viewer()?.health === 'off'}<p class="note">{t('voHealthOff')}</p>{/if}
+  {#if !viewOnly()}<button class="addw" onclick={() => openWorkout({ day, workout: null })}>
     <Icon name="plus" size={20} stroke={2.4} />{t('actAddWorkout')}
-  </button>
+  </button>{/if}
 </section>
 
 <style>
   .act { background: var(--paper); border-radius: 28px 28px 28px 8px; padding: 14px 14px 14px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; }
   .lab { display: inline-flex; align-items: center; gap: 6px; color: var(--quiet); font-weight: 500; }
   .src { font-size: 11px; color: var(--quiet); background: var(--stone); border-radius: 8px; padding: 3px 8px; white-space: nowrap; }
 
@@ -171,7 +173,7 @@
     font-weight: 600; font-size: 13px; align-items: center; gap: 6px; white-space: nowrap; --focus: var(--focus-base);
   }
   .addw-s:active { transform: scale(0.97); }
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) {
     .act { padding: 18px 18px 18px 22px; gap: 10px; }
     .num { font-size: 40px; }
     .addw { display: none; }

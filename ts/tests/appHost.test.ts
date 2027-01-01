@@ -406,7 +406,8 @@ test('data import in the app: a server export comes onto the phone and back, a s
   const c = await app2.dispatch('POST', '/api/v1/me/import/confirm', '', JSON_HEADERS, new TextEncoder().encode(JSON.stringify({ token: json(p).token, mode: 'merge' })));
   assert.equal(c.status, 200, new TextDecoder().decode(c.body!));
   const back = (await app2.dispatch('GET', '/api/v1/me/export', '', {})).body!;
-  const strip = (d: any) => { const { exported_at: _e, app_version: _v, ...rest } = d; return rest; };
+  // the account of the second phone is its own, made a moment later
+  const strip = (d: any) => { const { exported_at: _e, app_version: _v, ...rest } = d; return { ...rest, account: { ...rest.account, created_at: null } }; };
   assert.deepEqual(strip(await exportJson(back)), strip(await exportJson(zip)));
   const again = json(await app2.dispatch('POST', '/api/v1/me/import/preview', '', RAW, zip));
   for (const k of Object.values(again.modes.merge.counts) as any[]) assert.equal(k.new + k.changed, 0);
@@ -510,4 +511,37 @@ test('the iCloud backup leaves out the values from Apple Health (App Review 5.1.
   const again = await exportJson(Uint8Array.from(Buffer.from(JSON.parse((await req2({ method: 'GET', path: '/api/v1/me/backup' })).body!).zip_base64, 'base64')));
   assert.deepEqual([again.weight[0].kg, again.water[0].ml], [81.5, 250]);
   native.close(); other.close();
+});
+
+test('the viewer (iPad, the iPhone\'s diary): reads a backup and Health, refuses every other write and makes no backup', async () => {
+  const phone = fresh();
+  const one = hostRequest((await openLocal({ bridge: phone.bridge, schemaSql })).dispatch);
+  const day = new Date().toISOString().slice(0, 10);
+  await one({ method: 'PUT', path: '/api/v1/me/goal', body: { kcal: 2000, protein: 100, carbs: 220, fat: 70 } });
+  await one({ method: 'PUT', path: `/api/v1/weights/${day}`, body: { kg: 81.5 } });
+  const { zip_base64 } = JSON.parse((await one({ method: 'GET', path: '/api/v1/me/backup' })).body!);
+
+  const pad = fresh();
+  const { dispatch } = await openLocal({ bridge: pad.bridge, schemaSql, viewer: true });
+  const two = hostRequest(dispatch);
+  const page = localFetch(dispatch);
+  for (let round = 0; round < 2; round++) { // a newer state replaces the one before
+    const r = await two({ method: 'POST', path: '/api/v1/me/backup/restore', body: { zip_base64 } });
+    assert.equal(r.status, 200, r.body ?? '');
+    assert.ok(!Number.isNaN(Date.parse(JSON.parse(r.body!).exported_at)));
+  }
+  assert.equal((await two({ method: 'POST', path: '/api/v1/health/sync', body: { days: [{ day, steps: 5000 }] } })).status, 200);
+  const seen = await (await page(`api/v1/diary/${day}`)).json();
+  assert.equal(seen.goal.kcal, 2000);
+  assert.equal(seen.activity.steps, 5000);
+  for (const [method, path, body] of [['POST', `/api/v1/water/${day}`, { add_ml: 250 }], ['PUT', `/api/v1/weights/${day}`, { kg: 70 }], ['PATCH', '/api/v1/me/settings', { playful: false }],
+    ['DELETE', `/api/v1/weights/${day}`, null], ['GET', '/api/v1/me/backup', null], ['GET', '/api/v1/me%2Fbackup', null], ['POST', '/api/v1/me/import/confirm', {}]] as const) {
+    const r = await two({ method, path, body });
+    assert.equal(r.status, 403, `${method} ${path}`);
+    assert.equal(JSON.parse(r.body!).detail, 'view only');
+    const p = await page(path.slice(1), { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : null });
+    assert.equal(p.status, 403, `page ${method} ${path}`);
+  }
+  assert.equal((await (await page('api/v1/weights?days=30')).json())[0].kg, 81.5);
+  phone.close(); pad.close();
 });

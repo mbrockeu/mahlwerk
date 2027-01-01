@@ -3,6 +3,8 @@ import type {
   Account, Combo, GoalSetting, FoodPiece, ActivityDayOut, CookidooAccount, CookidooBulkPreview, CookidooBulkRun, CookidooBulkScope, CookidooPicturePreview, RecipeGroup, CookidooScope, YazioPreview, YazioRun, YazioSelect, YazioState, AccessToken, AuthStatus, AccessTokenCreated, AdminOverview, AdminUser, DemoAccountState, Badges, CatalogItem, Connector, CookidooCollection, CookidooPlanDay, CookidooPreview, RefreshState, TokenScope, Webhook, WebhookCreated, WebhookDelivery, WebhookIn, FoodDetail, FoodList, FoodSort, Granularity, NutrientCurve, DemoResult, Day, Entry, Fast, Fasting, Food, FoodIn, Goal, GoalChange, HistoryDay, ImportBatch, ImportInfo, ImportMode, ImportPreview, ImportRemoved, ImportResult, Insights, LabelScan, Me, Meal, NutrientInfo, RecentFood, Recipe, RecipeIn, Review, Settings, SettingsPatch, SuggestFocus, Suggestions, Template, WebPreview, WebPreviewIn, WeightPoint, Workout, WorkoutIn, VisionMeal, VisionRecipe, VisionState, IngredientMatches,
 } from './types';
 import { apiFetch } from './local';
+import { mayWrite } from './viewer';
+import { viewer, viewOnly } from './viewOnly.svelte';
 
 export class ApiError extends Error {
   status: number;
@@ -18,8 +20,8 @@ export class ApiError extends Error {
 }
 
 /** The store hooks in here (api.ts must not import it): called when the server says "not signed in". */
-export const hooks: { unauthorized: () => void; blocked: () => void; viewChanged: (announce: boolean) => void } = {
-  unauthorized: () => {}, blocked: () => {}, viewChanged: () => {},
+export const hooks: { unauthorized: () => void; blocked: () => void; viewOnly: () => void; viewChanged: (announce: boolean) => void } = {
+  unauthorized: () => {}, blocked: () => {}, viewOnly: () => {}, viewChanged: () => {},
 };
 /** Which account the interface believes it is looking at (`own` or the built-in `demo` account); null until the profile is known.
  * Sent with every request; the server refuses a WRITE for another account (409 `view changed`) and names the real one in every answer. */
@@ -29,6 +31,8 @@ const VIEW_CHANGED = 'view changed';
 export const DEMO_BLOCKED = 'not available in the demo account';
 
 async function request<T>(method: string, path: string, body?: unknown, raw?: Blob, signal?: AbortSignal): Promise<T> {
+  // nothing is logged where the person only looks: the buttons are gone, this catches whatever is left (a link, a dialog still open)
+  if (viewOnly() && !mayWrite(method, path, viewer() !== null)) { hooks.viewOnly(); throw new ApiError(403, 'view only'); }
   if (import.meta.env.VITE_MOCK || import.meta.env.VITE_DEMO) {
     const { mockRequest } = await import('./mock');
     try {

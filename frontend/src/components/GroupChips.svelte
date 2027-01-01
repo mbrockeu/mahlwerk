@@ -2,6 +2,7 @@
   // The filter row above the recipe list: "All", one chip per group with its count, "No group", and the way to the group manager.
   // It scrolls sideways on a narrow screen (the chips are buttons, so the keyboard reaches all of them; the active one is scrolled into view).
   import { fmt, t } from '../lib/i18n';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import Icon from './Icon.svelte';
 
   interface Chip { value: string; label: string; n: number; auto?: boolean }
@@ -24,7 +25,7 @@
       </button>
     {/each}
   </div>
-  <button type="button" class="round manage" onclick={onmanage} aria-label={t('grpManage')} title={t('grpManage')}><Icon name="folder" size={20} /></button>
+  {#if !viewOnly()}<button type="button" class="round manage" onclick={onmanage} aria-label={t('grpManage')} title={t('grpManage')}><Icon name="folder" size={20} /></button>{/if}
 </div>
 
 <style>

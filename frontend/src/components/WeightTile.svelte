@@ -5,6 +5,7 @@
   import { daysBetween, shortDate } from '../lib/date';
   import { fmt1, t } from '../lib/i18n';
   import { hrefOf } from '../lib/router.svelte';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import { ui } from '../lib/store.svelte';
   import type { WeightPoint } from '../lib/types';
 
@@ -57,7 +58,7 @@
     </span>
     <span class="val display" aria-hidden="true">{fmt1(latest.kg)}<small class="mono"> {t('kg')}</small></span>
   </a>
-{:else if points}
+{:else if points && !viewOnly()}
   <a class="wt invite" href={hrefOf('weight')} aria-label={t('wtInviteAria')}>
     <span class="ic" aria-hidden="true"><Icon name="trend" size={20} stroke={2.4} /></span>
     <span class="t"><span class="micro lab">{t('wtInviteTitle')}</span><span class="when">{t('wtInviteText')}</span></span>
@@ -86,5 +87,5 @@
     .when { white-space: normal; overflow-wrap: anywhere; }
     .val { white-space: normal; }
   }
-  @media (min-width: 900px) { .wt { min-height: 72px; padding-left: 16px; padding-right: 24px; } .val { font-size: 34px; } }
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) { .wt { min-height: 72px; padding-left: 16px; padding-right: 24px; } .val { font-size: 34px; } }
 </style>

@@ -4,6 +4,7 @@
   import Delta from '../components/Delta.svelte';
   import ActivityChart from '../components/ActivityChart.svelte';
   import ExpenditureCard from '../components/ExpenditureCard.svelte';
+  import { viewer, viewOnly } from '../lib/viewOnly.svelte';
   import SleepCard from '../components/SleepCard.svelte';
   import TrainingCard from '../components/TrainingCard.svelte';
   import FoodsCard from '../components/FoodsCard.svelte';
@@ -260,7 +261,7 @@
 </script>
 
 {#snippet nogoal()}
-  <p class="nogoal-note">{t('insNoGoalShort')} <a href="#/profile/goals">{t('setGoal')}</a></p>
+  <p class="nogoal-note">{t('insNoGoalShort')} {#if !viewOnly()}<a href="#/profile/goals">{t('setGoal')}</a>{/if}</p>
 {/snippet}
 
 {#snippet rangeChips()}
@@ -408,7 +409,7 @@
                 {#if q.compare && D?.in_range_share}<li><Delta d={D.in_range_share} unit={t('deltaPp')} digits={0} dark /></li>{/if}
               </ul>
             {:else if !goal}
-              <p class="hero-note">{t('insNoGoal')} <a href="#/profile/goals">{t('setGoal')}</a></p>
+              <p class="hero-note">{t('insNoGoal')} {#if !viewOnly()}<a href="#/profile/goals">{t('setGoal')}</a>{/if}</p>
             {:else}
               <span class="big">–</span>
             {/if}
@@ -573,6 +574,7 @@
           {/if}
           <section class="card" aria-labelledby="h-sleep">
             <h2 id="h-sleep" class="micro quiet">{t('sleepTitle')}</h2>
+            {#if viewer()?.health === 'off'}<p class="note">{t('voHealthOff')}</p>{/if}
             <SleepCard sleep={data.sleep ?? null} />
           </section>
           {#if data.training}
@@ -645,7 +647,7 @@
 <style>
   /* phone: the menu button takes the right end of the title row, so the period sits under the title instead of wrapping */
   .range { white-space: nowrap; }
-  @media (max-width: 899px) { .insights :global(.page-head) { flex-direction: column; align-items: flex-start; gap: 6px; } }
+  @media (max-width: 699px), (max-width: 899px) and (max-height: 699px) { .insights :global(.page-head) { flex-direction: column; align-items: flex-start; gap: 6px; } }
   .page.insights { gap: 14px; }
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
   .ranges, .gran { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -775,7 +777,7 @@
   .hint p { font-size: 14px; line-height: 1.4; }
   .mlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 40px; }
 
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) {
     .page.wide.insights { max-width: 1320px; }
     .hero { grid-template-columns: 1fr 1fr 1.7fr; align-items: end; padding: 26px 32px 28px; }
     .goalrange { grid-column: auto; }

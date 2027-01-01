@@ -2,8 +2,10 @@
   import { untrack } from 'svelte';
   import { api, ApiError } from '../lib/api';
   import { fmt, lang, t } from '../lib/i18n';
+  import { sidePanel } from '../lib/media.svelte';
   import { amountLabel } from '../lib/portion';
   import { mealByTime, openAmount, toast, ui } from '../lib/store.svelte';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import type { FoodDetail as Detail, FoodList, FoodSort } from '../lib/types';
   import FoodDetail from './FoodDetail.svelte';
   import Icon from './Icon.svelte';
@@ -91,13 +93,7 @@
     }
   }
 
-  const wideQuery = window.matchMedia('(min-width: 900px)');
-  let wide = $state(wideQuery.matches);
-  $effect(() => {
-    const on = () => (wide = wideQuery.matches);
-    wideQuery.addEventListener('change', on);
-    return () => wideQuery.removeEventListener('change', on);
-  });
+  const wide = $derived(sidePanel.on);
 
   const total = $derived(list?.total ?? 0);
   const items = $derived(list?.items ?? []);
@@ -162,7 +158,7 @@
     <aside class="panel" aria-live="polite">
       {#if selected && detail}
         <button class="round x" onclick={close} aria-label={t('close')}><Icon name="close" size={20} /></button>
-        <FoodDetail {detail} onadd={detail.food_id ? add : null} />
+        <FoodDetail {detail} onadd={detail.food_id && !viewOnly() ? add : null} />
       {:else if selected && detailError}
         <p class="note warn" role="alert">{t('foodDetailFailed', { reason: detailError })}</p>
       {:else if selected}
@@ -171,7 +167,7 @@
     </aside>
   {:else if selected}
     <Sheet title={detail?.name ?? '…'} onclose={close} tall>
-      {#if detail}<FoodDetail {detail} bare onadd={detail.food_id ? add : null} />
+      {#if detail}<FoodDetail {detail} bare onadd={detail.food_id && !viewOnly() ? add : null} />
       {:else if detailError}<p class="note warn" role="alert">{t('foodDetailFailed', { reason: detailError })}</p>
       {:else}<div class="skel" aria-hidden="true"></div>{/if}
     </Sheet>

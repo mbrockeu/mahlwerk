@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **A layout for tablets held upright** (from 700 px wide and high): the navigation rail and two columns instead of the narrow phone page.
+- **View only on this device** (profile, appearance): hides everything for logging, for a tablet on which one just looks at the insights.
+- **Viewer for the iPad app (in preparation):** the page and the app's core can show the diary of the iPhone from its iCloud backup without
+  being able to change it, with the age of the data and a guide when there is no backup.
 - **Teaspoons and tablespoons, level or heaped**, in the amount dialog of foods one takes by the spoon. The weights are rules of thumb by
   the name of the food (≈); "Adjust spoon" sets one's own, the diary keeps grams.
 - **Meals over time** in the insights (Eating): kcal of each meal per logged day, by day, week or month (`series[].meals`).

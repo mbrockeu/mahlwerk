@@ -111,6 +111,11 @@ vault key comes from the keychain, see `secretKey`).
     once the page has opened the database (`localHost.ts` `hostRequest`). `path` starts with `/api/`, `query` an object, `body` JSON
     text, an object or null; the answer's `body` is JSON text or null. For the Health sync, the history, summary/today and the
     widget's water button; runs in core like a request of the page.
+  - **Viewer** (iPad: the diary of the iPhone, read from its iCloud backup, nothing can be logged): before the page loads the native side sets
+    `window.mahlwerkDevice = {model, viewer: {state, as_of, health}}` (`state`: `loading`, `ready`, `missing`, `icloud_off`, `broken`; `as_of`: the `exported_at`
+    that `me/backup/restore` answers; `health`: `ok`, `off`, null) and opens a database file of its own for it. Changes come as the event `mahlwerk-device` with the same object in
+    `detail`. The core then refuses (403 `view only`) every write but `POST /me/backup/restore` and `POST /health/sync`, and `GET /me/backup`. The page shows the band with
+    the age of the data, or what to do when there is none (`frontend/src/lib/viewer.ts`, `ViewBand`, `ViewerStart`). It asks with `{op:"viewer", action:"refresh"|"choose"}` -> `{}`.
   - When the web view loads a page (reload, crash), an open transaction must be rolled back; the JS side also sends a
     `ROLLBACK` (error ignored) before it opens the database.
 

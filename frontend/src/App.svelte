@@ -28,6 +28,9 @@
   import Profile from './views/Profile.svelte';
   import Today from './views/Today.svelte';
   import Weight from './views/Weight.svelte';
+  import ViewBand from './components/ViewBand.svelte';
+  import ViewerStart from './components/ViewerStart.svelte';
+  import { onViewerChange, viewer, viewOnly } from './lib/viewOnly.svelte';
   import DemoBanner from './components/DemoBanner.svelte';
   import DemoViewBand from './components/DemoViewBand.svelte';
   import { DEMO } from './lib/demo';
@@ -35,7 +38,7 @@
   // First-run tour: only on the day view, once the profile is known, and never over another dialog.
   let tourOpen = $state(false);
   const tourDue = $derived(
-    auth.signedIn && router.route === 'today' && !!ui.me && !tourSeen()
+    auth.signedIn && router.route === 'today' && !!ui.me && !tourSeen() && !viewOnly()
       && !ui.add && !ui.amount && !ui.recipe && !ui.editor && !ui.workout && !ui.moment,
   );
   $effect(() => {
@@ -95,6 +98,10 @@
     void loadVision().then(() => { if (visionReady()) openAdd(meal ?? mealByTime(), ui.today, tab, true); });
   });
 
+  // the iPad app has read a newer state of the iPhone's diary: profile and views load again
+  onMount(() => onViewerChange(() => { void loadMe(); ui.version += 1; }));
+  const waiting = $derived(viewer() !== null && viewer()?.state !== 'ready');
+
   onMount(() => { void (async () => { await loadAuth(); if (auth.signedIn) await loadMe(); })(); });
 </script>
 
@@ -102,13 +109,15 @@
 
 {#if !auth.ready}
   <!-- first answer of the server pending: nothing to show yet -->
+{:else if waiting}
+  <ViewerStart />
 {:else if !auth.signedIn}
   <Gate />
 {:else if connectApp}
   {#if ui.me}<ConnectApp challenge={connectApp.challenge} device={connectApp.device} />{/if}
 {:else}
 {#key auth.epoch}
-{#if ui.me?.demo_account?.viewing}<DemoViewBand />{/if}
+{#if ui.me?.demo_account?.viewing}<DemoViewBand />{:else if viewOnly()}<ViewBand />{/if}
 <main class:hasmenu={hasMenu}>
   {#if router.route === 'today'}<Today />
   {:else if router.route === 'history'}<Insights />
@@ -159,6 +168,6 @@
     animation: pop 240ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
   }
   .toast .undo { min-height: 44px; margin: -8px -8px -8px 0; padding: 0 16px; border-radius: 16px 16px 16px 6px; background: var(--lime); color: var(--on-lime); font-weight: 700; font-size: 14px; flex-shrink: 0; }
-  @media (min-width: 900px) { .toast { left: calc(50% + 52px); bottom: 30px; } }
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) { .toast { left: calc(50% + 52px); bottom: 30px; } }
   @keyframes pop { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 </style>

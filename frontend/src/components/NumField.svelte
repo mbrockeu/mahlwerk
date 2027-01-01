@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fmt, inputNumber, parseNumber } from '../lib/i18n';
+  import { viewOnly } from '../lib/viewOnly.svelte';
 
   // A number that is shown formatted (2.100) and typed as plain digits. Commits on Enter or blur, but only what was changed:
   // tapping into the field and leaving it again saves nothing (a save marks values as typed in by hand).
@@ -8,6 +9,7 @@
     digits?: number; grouping?: boolean; class?: string;
   } = $props();
 
+  const fixed = $derived(viewOnly()); // only looking: the same number, not a field
   let editing = $state(false);
   let text = $state('');
   let start = '';
@@ -34,8 +36,8 @@
   }
 </script>
 
-<span class="nf {klass}"><span class="ghost" aria-hidden="true">{shown || ' '}</span><input inputmode={digits ? 'decimal' : 'numeric'} autocomplete="off"
-  aria-label={label} value={shown} oninput={(e) => (text = e.currentTarget.value)} onfocus={focus} onblur={commit} onkeydown={key} /></span>
+{#if fixed}<span>{shown}</span>{:else}<span class="nf {klass}"><span class="ghost" aria-hidden="true">{shown || ' '}</span><input inputmode={digits ? 'decimal' : 'numeric'} autocomplete="off"
+  aria-label={label} value={shown} oninput={(e) => (text = e.currentTarget.value)} onfocus={focus} onblur={commit} onkeydown={key} /></span>{/if}
 
 <style>
   .nf { position: relative; display: inline-block; max-width: 100%; }

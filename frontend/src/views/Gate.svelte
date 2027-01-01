@@ -178,7 +178,7 @@
   .ended { color: var(--text); background: var(--stone); border-radius: 14px 14px 14px 5px; padding: 10px 12px; }
   .go { min-height: 52px; width: 100%; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) {
     main.gate-wrap { padding-left: 20px; } /* no navigation rail here */
     .gate { max-width: 860px; flex-direction: row; align-items: stretch; gap: 14px; }
     .hero { flex: 1 1 0; min-height: 420px; padding: 32px 32px 34px; justify-content: flex-end; }

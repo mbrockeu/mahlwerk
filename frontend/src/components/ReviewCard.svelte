@@ -113,7 +113,7 @@
   .cols { display: flex; flex-direction: column; gap: 14px; }
   .l, .r { display: contents; }
   .marks { order: 1; }
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) {
     .spread { max-width: none; padding: 22px 26px 24px; }
     .spread .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px 28px; align-items: start; }
     .spread .l, .spread .r { display: flex; flex-direction: column; gap: 14px; }

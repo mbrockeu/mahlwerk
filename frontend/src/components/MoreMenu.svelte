@@ -124,5 +124,5 @@
   .sep { display: block; height: 2px; margin: 4px 14px; border-radius: 1px; background: var(--deep-line); }
   @keyframes unfold { from { opacity: 0; transform: scale(0.86) translateY(-6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .menu { animation: none; } .avatar { transition: none; } }
-  @media (min-width: 900px) { .more { display: none; } }
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) { .more { display: none; } }
 </style>

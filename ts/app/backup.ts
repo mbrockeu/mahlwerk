@@ -3,7 +3,8 @@
 // - GET  /api/v1/me/backup          -> {filename, zip_base64, counts, empty}: the ZIP of GET /me/export (format 2, everything) without
 //   the values from Apple Health (App Review 5.1.3); `counts` of the day-based kinds is what the file holds
 // - GET  /api/v1/me/backup/state    -> {empty, counts}: empty = nothing of the person's own yet (Health values do not count)
-// - POST /api/v1/me/backup/restore  {zip_base64} -> like "replace" of the import, as one transaction; 422 for a broken file
+// - POST /api/v1/me/backup/restore  {zip_base64} -> like "replace" of the import, as one transaction; 422 for a broken file;
+//   the answer names `exported_at`, the moment the file was made (the viewer on the iPad shows it)
 // The body is text on the native side, hence base64. Stored secrets (the Cookidoo account) are never part of an export.
 import { z } from 'zod';
 import { sessionUser } from '../core/auth.ts';
@@ -60,7 +61,7 @@ export const BACKUP_ROUTES: Route[] = [
         await setSetting(tx, user.id, 'tour_seen', true);
         return done;
       });
-      return { replaced: true, imported: result.counts, deleted: result.deleted };
+      return { replaced: true, imported: result.counts, deleted: result.deleted, exported_at: file.exported_at ?? null };
     });
   }),
 ];

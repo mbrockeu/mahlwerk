@@ -19,6 +19,7 @@
   import { directory, ensureNutrients } from '../lib/nutrients.svelte';
   import { entryAmount } from '../lib/portion';
   import { navigate } from '../lib/router.svelte';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import { changed, mealByTime, openAdd, openAmount, toast, ui } from '../lib/store.svelte';
   import { MEALS, type Day, type Entry, type Meal, type Review } from '../lib/types';
 
@@ -265,7 +266,7 @@
       {#if ui.day !== ui.today}
         <button class="chip" onclick={() => (ui.day = ui.today)}>{t('today')}</button>
       {/if}
-      {#if data && !editing}
+      {#if data && !editing && !viewOnly()}
         <button class="round" onclick={startEdit} aria-label={t('homeEdit')} title={t('homeEdit')}><Icon name="sliders" size={22} /></button>
       {/if}
     </div>
@@ -311,7 +312,7 @@
     {#if showReview && review}
       <ReviewCard {review} ondismiss={dismissReview} spread />
     {/if}
-    {#if !goal}
+    {#if !goal && !viewOnly()}
       <section class="nogoal">
         <div><strong>{t('noGoalTitle')}</strong><p>{t('noGoalText')}</p></div>
         <button class="btn primary" onclick={() => navigate('profile', 'goals')}>{t('setGoal')}</button>
@@ -368,7 +369,7 @@
         {#each MEALS as m, mi}
           {@const meal = data.meals[m]}
           {@const has = meal.entries.length > 0}
-          {@const cta = suggested === m && !has}
+          {@const cta = suggested === m && !has && !viewOnly()}
           <div class="meal" data-tour={mi === 0 ? 'meal' : undefined} class:cta class:open={expanded[m]}>
             <div class="head">
               {#if has}
@@ -376,22 +377,24 @@
                   <span class="t"><strong>{mealName(m)}</strong><small>{summary(m)}</small></span>
                   <span class="v">{fmt(Math.round(meal.kcal))}</span>
                 </button>
+              {:else if viewOnly()}
+                <div class="main"><span class="t"><strong>{mealName(m)}</strong><small>{t('emptyMeal')}</small></span></div>
               {:else}
                 <button class="main" onclick={() => openAdd(m, ui.day, 'search')}>
                   <span class="t"><strong>{mealName(m)}</strong><small>{cta && ui.day === ui.today ? t('whatsFor') : t('emptyMeal')}</small></span>
                 </button>
               {/if}
-              <button class="plus" onclick={() => openAdd(m, ui.day, 'search')} aria-label={t('addTo', { meal: mealName(m) })}>
+              {#if !viewOnly()}<button class="plus" onclick={() => openAdd(m, ui.day, 'search')} aria-label={t('addTo', { meal: mealName(m) })}>
                 <Icon name="plus" size={20} stroke={2.4} />
-              </button>
+              </button>{/if}
             </div>
-            {#if !has && data.yesterday?.[m]}
+            {#if !has && !viewOnly() && data.yesterday?.[m]}
               <button class="again" onclick={() => copyYesterday(m)} disabled={copying}>
                 <Icon name="repeat" size={20} />
                 <span class="t"><strong>{t('sameAsYesterday')}</strong><small>{preview(m)}</small></span>
               </button>
             {/if}
-            {#if has && copyUndoable(m)}
+            {#if has && !viewOnly() && copyUndoable(m)}
               <button class="again" onclick={undoCopy}>
                 <Icon name="repeat" size={20} />
                 <span class="t"><strong>{t('copyUndo')}</strong><small>{t('copyUndoText', { n: lastCopy?.ids.length ?? 0 })}</small></span>
@@ -401,7 +404,7 @@
               <ul class="entries">
                 {#each meal.entries as e (e.id)}
                   <li>
-                    <button onclick={() => openAmount({ entry: e, meal: e.meal, day: ui.day })}
+                    <button disabled={viewOnly()} onclick={() => openAmount({ entry: e, meal: e.meal, day: ui.day })}
                       aria-label={t('entryAria', { name: e.name ?? '?', amount: entryAmount(e), kcal: e.kcal == null ? '–' : fmt(Math.round(e.kcal)) })}>
                       <span class="t"><strong>{e.name || '?'}</strong><small>{entryLine(e)}</small></span>
                       <span class="v">{e.kcal == null ? '–' : fmt(Math.round(e.kcal))}</span>
@@ -420,7 +423,7 @@
                     <button type="button" class="btn" onclick={() => (templating = null)}>{t('cancel')}</button>
                   </div>
                 </form>
-              {:else}
+              {:else if !viewOnly()}
                 <button class="astpl" onclick={() => startTemplate(m)}><Icon name="bookmark" size={18} />{t('saveAsTemplate')}</button>
               {/if}
             {/if}
@@ -542,6 +545,7 @@
   .cta .plus { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
   .entries { border-top: 1px solid var(--hairline); padding: 4px 0 6px; animation: unfold 220ms ease-out; }
   .entries button { width: 100%; min-height: 48px; padding: 4px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; }
+  .entries button:disabled { cursor: default; color: inherit; }
   .entries .v { font-size: 14px; }
   .micros { background: var(--paper); border-radius: 20px; margin-top: 6px; overflow: hidden; }
   .micros .main { width: 100%; }
@@ -578,7 +582,7 @@
   .card.lifted { transform: scale(1.015); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.3); z-index: 5; position: relative; outline-style: solid; outline-color: var(--lime); }
   @media (prefers-reduced-motion: reduce) { .card { transition: none !important; } }
 
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) {
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
     .card.wide { grid-column: 1 / -1; }
     .wtoggle { display: inline-flex; }
@@ -595,6 +599,12 @@
     .stats div { gap: 4px; }
     .val { font-family: var(--f-display); font-weight: 800; letter-spacing: -0.04em; font-size: clamp(44px, 5vw, 60px); line-height: 0.95; }
     .skeleton { height: 300px; }
+  }
+  /* two columns, but narrow ones (a tablet held upright): the numbers go under the ring when its card is half wide */
+  @media (min-width: 700px) and (max-width: 1023px) {
+    .card:not(.wide) .hero { flex-direction: column; justify-content: center; padding: 24px 16px; gap: 18px; }
+    .card:not(.wide) .stats { flex-direction: row; justify-content: center; gap: 28px; min-width: 0; }
+    .card:not(.wide) .val { font-size: 36px; }
   }
   @media (max-width: 359px) { .hero { flex-direction: column; padding: 20px; } .stats { flex-direction: row; } }
   /* very narrow (200 % zoom): wrap instead of cutting or overflowing */

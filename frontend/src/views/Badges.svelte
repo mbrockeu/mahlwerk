@@ -139,5 +139,5 @@
     .detail { flex-direction: column; align-items: flex-start; padding: 14px; }
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @media (min-width: 900px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 </style>

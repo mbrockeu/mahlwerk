@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { touch } from '../lib/media.svelte';
+  import { sidePanel, touch } from '../lib/media.svelte';
   import { onMount, tick } from 'svelte';
   import GoalCalc from '../components/GoalCalc.svelte';
   import NameCard from '../components/NameCard.svelte';
@@ -26,6 +26,7 @@
   import { fmt, fmtDate, lang, langPref, setLangPref, t, type LangPref } from '../lib/i18n';
   import { setThemePref, theme, type ThemePref } from '../lib/theme.svelte';
   import { guard, navigate, profileHref, router, type ProfileSection } from '../lib/router.svelte';
+  import { canChoose, setViewOnly, viewer, viewOnly } from '../lib/viewOnly.svelte';
   import { auth, changed, loadMe, resetTour, switchDemo, toast, ui, viewingDemo } from '../lib/store.svelte';
 
   // altOn (0/1), altDays (a mask, bit 0 = Monday) and the alt* values are the goal "on certain days"; numbers only, so that the draft is compared and kept as one
@@ -77,6 +78,11 @@
   const THEMES: { id: ThemePref; label: () => string }[] = [
     { id: 'auto', label: () => t('themeAuto') }, { id: 'light', label: () => t('themeLight') }, { id: 'dark', label: () => t('themeDark') },
   ];
+  /** Goal edits not yet saved would be stuck behind the hidden section: the switch waits for them. */
+  function switchLook() {
+    if (dirty) { toast(t('gpUnsaved')); return; }
+    setViewOnly(!viewOnly());
+  }
   const currentLang = langPref();
   const DRAFT_KEY = 'mahlwerk.profile-draft';
   /** The language changes by reloading the page; goal edits not yet saved are carried over so that nothing is lost. */
@@ -99,8 +105,7 @@
 
   // ---- settings (unchanged behaviour, saved at once) ----
   // ---- sections: a sidebar on wide windows, a list of rows with one page per section on narrow ones ----
-  const wideQuery = typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : null;
-  let wide = $state(wideQuery?.matches ?? true);
+  const wide = $derived(sidePanel.on);
   let demoDays = $state(30);
   let demoBusy = $state(false);
   let demoConfirm = $state(false);
@@ -128,17 +133,19 @@
   let importError = $state('');
   let importInfo = $state<ImportInfo | null>(null);
 
+  // only looking: the sections that change the diary, the goals or the data are not there; in the iPad app's viewer neither is the account
+  const look = $derived(viewOnly());
   const sections = $derived<{ id: ProfileSection; title: string; icon: 'flame' | 'sliders' | 'dumbbell' | 'folder' | 'link' | 'user' | 'info' }[]>([
-    { id: 'goals', title: t('gpGroupGoals'), icon: 'flame' as const },
+    ...(look ? [] : [{ id: 'goals' as const, title: t('gpGroupGoals'), icon: 'flame' as const }]),
     { id: 'look', title: t('gpGroupLook'), icon: 'sliders' as const },
-    { id: 'diary', title: t('gpGroupDiary'), icon: 'dumbbell' as const },
-    ...(showDataGroup ? [{ id: 'data' as const, title: t('gpGroupData'), icon: 'folder' as const }] : []),
-    { id: 'connections', title: t('gpGroupConn'), icon: 'link' as const },
-    { id: 'account', title: t('gpGroupAccount'), icon: 'user' as const },
+    ...(look ? [] : [{ id: 'diary' as const, title: t('gpGroupDiary'), icon: 'dumbbell' as const }]),
+    ...(showDataGroup && !look ? [{ id: 'data' as const, title: t('gpGroupData'), icon: 'folder' as const }] : []),
+    ...(look ? [] : [{ id: 'connections' as const, title: t('gpGroupConn'), icon: 'link' as const }]),
+    ...(viewer() ? [] : [{ id: 'account' as const, title: t('gpGroupAccount'), icon: 'user' as const }]),
     { id: 'about', title: t('gpGroupAbout'), icon: 'info' as const },
   ]);
   /** The open section: from the address; an unknown one falls back to the goals (wide) or the list (narrow). */
-  const active = $derived<ProfileSection | null>(sections.find((s) => s.id === router.sub)?.id ?? (wide ? 'goals' : null));
+  const active = $derived<ProfileSection | null>(sections.find((s) => s.id === router.sub)?.id ?? (wide ? sections[0].id : null));
   const activeTitle = $derived(sections.find((s) => s.id === active)?.title ?? '');
   let heading: HTMLHeadingElement | undefined = $state();
   let shown: ProfileSection | null | undefined;
@@ -152,8 +159,6 @@
   });
 
   onMount(() => {
-    const onWide = (e: MediaQueryListEvent) => { wide = e.matches; };
-    wideQuery?.addEventListener('change', onWide);
     guard.block = (target) => {
       if (!dirty) return false;
       leaving = target;
@@ -184,7 +189,7 @@
       }
       try { goalHistory = await api.goalHistory(); } catch { goalHistory = []; }
     })();
-    return () => { guard.block = null; window.removeEventListener('beforeunload', beforeUnload); wideQuery?.removeEventListener('change', onWide); };
+    return () => { guard.block = null; window.removeEventListener('beforeunload', beforeUnload); };
   });
 
   // ---- goals ----
@@ -463,7 +468,7 @@
     <div class="shell">
       {#if wide || !active}
         <aside class="side">
-          {#if !viewingDemo()}<NameCard />{/if}
+          {#if !viewingDemo() && !viewer()}<NameCard />{/if}
           <nav class="secnav" aria-label={t('gpSections')}>
             <ul class="menu">
               {#each sections as s (s.id)}
@@ -706,6 +711,14 @@
             </div>
             <p class="note">{t('displayNote')}</p>
           </section>
+          {#if canChoose()}
+            <section class="card" aria-labelledby="vo-title">
+              <h3 id="vo-title" class="micro quiet">{t('voTitle')}</h3>
+              <Toggle checked={viewOnly()} label={t('voSwitch')} sub={viewOnly() ? t('playOn') : t('playOff')} onchange={switchLook} />
+              <p class="note">{t('voSwitchText')}</p>
+            </section>
+          {/if}
+          {#if !viewer()}
           <section class="card" aria-labelledby="play-title">
             <h3 id="play-title" class="micro quiet">{t('playTitle')}</h3>
             <Toggle checked={playful} label={t('playTitle')} sub={playful ? t('playOn') : t('playOff')} disabled={playBusy} onchange={togglePlayful} />
@@ -719,12 +732,15 @@
             <p class="note">{t('sgSettingText')}</p>
             {#if sugError}<p class="note warn" role="alert">{sugError}</p>{/if}
           </section>
+          {/if}
+          {#if !look}
           <section class="card" aria-labelledby="tour-title">
             <h3 id="tour-title" class="micro quiet">{t('tourReplayTitle')}</h3>
             <button type="button" class="row-pill link" onclick={replayTour}>
               <span class="t"><strong>{t('tourReplay')}</strong><small>{t('tourReplayText')}</small></span><span class="v">→</span>
             </button>
           </section>
+          {/if}
         </div>
         {/if}
         {#if active === 'diary'}

@@ -444,7 +444,7 @@
   td { display: flex; flex-direction: column; font-weight: 600; }
   td::before { content: attr(data-label); font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--quiet); font-weight: 500; }
 
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) {
     .admin { max-width: 1120px; }
     .hero { padding: 28px 30px 26px; }
     .big dd { font-size: 64px; }

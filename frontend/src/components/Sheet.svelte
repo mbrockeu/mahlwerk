@@ -7,6 +7,7 @@
   import type { Snippet } from 'svelte';
   import { onMount } from 'svelte';
   import { t } from '../lib/i18n';
+  import { PAGE_WIDE } from '../lib/media.svelte';
   import { dragOffset, swipeDecision } from '../lib/sheetSwipe';
   import Icon from './Icon.svelte';
 
@@ -87,10 +88,10 @@
   // another field while the keys are already there, and once more when iOS has finished its own scrolling
   const focused = () => { requestAnimationFrame(reveal); window.setTimeout(() => { keyboard(); reveal(); }, 400); };
 
-  // ---- swipe down to close (phones: below 900 px a sheet comes from the bottom; wider it is a centred dialog and has no grip) ----
+  // ---- swipe down to close (phone layout: a sheet comes from the bottom; wider it is a centred dialog and has no grip) ----
   // Pointer events on the grip and the head (touch and mouse); the content follows only while it is scrolled to the very top, with touch events
   // (they may be cancelled, a pointer stream of a scrolling area may not). Inputs, sliders, selects and sideways scrolling rows never start a drag.
-  const phone = () => !matchMedia('(min-width: 900px)').matches;
+  const phone = () => !matchMedia(PAGE_WIDE).matches;
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let startY = 0;
   let startT = 0;
@@ -242,7 +243,7 @@
   .lifted .foot { padding-bottom: 12px; }
   .lifted .backdrop { top: -100dvh; bottom: -100dvh; }
   /* whatever shows between the bar and the keys (rounded corners, a strip while they move) belongs to the sheet, not to the page behind */
-  @media (max-width: 899px) { .lifted .sheet::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 60dvh; background: var(--sheet); } }
+  @media (max-width: 699px), (max-width: 899px) and (max-height: 699px) { .lifted .sheet::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 60dvh; background: var(--sheet); } }
   /* the grip and the head are the handle: a finger there moves the sheet instead of scrolling */
   .zone { touch-action: none; user-select: none; -webkit-user-select: none; }
   .grip { width: 44px; height: 5px; border-radius: 3px; background: var(--hairline); margin: 0 auto 6px; }
@@ -256,7 +257,7 @@
   @keyframes rise { from { transform: translateY(100%); } to { transform: none; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   /* wide screens: a centred dialog instead of a sheet from the bottom */
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) {
     .sheet-wrap { align-items: center; }
     .sheet {
       max-width: 520px; max-height: min(820px, 90dvh); border-radius: 36px; padding-top: 22px;

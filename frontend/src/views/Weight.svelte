@@ -6,6 +6,7 @@
   import { shiftDay, shortDate } from '../lib/date';
   import { fmt, fmt1, inputNumber, parseNumber, t } from '../lib/i18n';
   import { wide } from '../lib/media.svelte';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import { checkBadges, toast, ui } from '../lib/store.svelte';
   import type { WeightPoint } from '../lib/types';
   import { readingOf, trendOf } from '../lib/weightTrend';
@@ -135,7 +136,7 @@
 
   <div class="cols">
   <div class="main">
-  <form class="entry" onsubmit={save}>
+  {#if !viewOnly()}<form class="entry" onsubmit={save}>
     <label class="field">
       <span>{t('weightToday')} ({t('kg')})</span>
       <input inputmode="decimal" autocomplete="off" bind:value={text} aria-invalid={error === t('weightBad') ? 'true' : undefined} />
@@ -151,7 +152,7 @@
         <input inputmode="decimal" autocomplete="off" bind:value={leanText} aria-invalid={error === t('bodyBad') ? 'true' : undefined} />
       </label>
     </div>
-  </form>
+  </form>{/if}
   {#if error}<p class="note warn" role="alert">{error}</p>{/if}
 
   {#if points && points.length === 0}
@@ -198,7 +199,7 @@
       {/each}
     </section>
   {/if}
-  {#if hasToday}<button class="btn quiet-btn" onclick={removeToday}>{t('weightDelete')}</button>{/if}
+  {#if hasToday && !viewOnly()}<button class="btn quiet-btn" onclick={removeToday}>{t('weightDelete')}</button>{/if}
   </div>
 
   {#if wide.on && points && points.length > 0 && latest}
@@ -289,7 +290,7 @@
     .bv { white-space: normal; }
     .row-pill .v { flex-wrap: wrap; gap: 2px 12px; }
   }
-  @media (min-width: 1280px) {
+  @media (min-width: 1100px) {
     .cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr); gap: 28px; align-items: start; }
     .card { padding: 26px 30px; border-radius: 44px 44px 44px 14px; }
     .val { font-size: 64px; }

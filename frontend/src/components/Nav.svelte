@@ -1,7 +1,9 @@
 <script lang="ts">
   import { initialOf } from '../lib/account';
   import { t } from '../lib/i18n';
+  import { pageWide } from '../lib/media.svelte';
   import { hrefOf, router, type Route } from '../lib/router.svelte';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import { mealByTime, openAdd, switchDemo, ui } from '../lib/store.svelte';
   import Icon from './Icon.svelte';
 
@@ -17,13 +19,7 @@
   const phone = [today, history, products, recipes];
   const daily = [today, history, weight];
 
-  const wideQuery = window.matchMedia('(min-width: 900px)');
-  let wide = $state(wideQuery.matches);
-  $effect(() => {
-    const on = () => (wide = wideQuery.matches);
-    wideQuery.addEventListener('change', on);
-    return () => wideQuery.removeEventListener('change', on);
-  });
+  const wide = $derived(pageWide.on);
 
   const initial = $derived(initialOf(ui.me?.display_name || ui.me?.username, ''));
   const profileActive = $derived(router.route === 'profile');
@@ -55,7 +51,7 @@
   </button>
 {/snippet}
 
-<nav aria-label="Navigation" class:wide>
+<nav aria-label="Navigation" class:wide class:noscan={viewOnly()}>
   {#if wide}
     <div class="group">
       {#each daily as item}{@render link(item)}{/each}
@@ -77,10 +73,10 @@
         {#if initial}<span class="display">{initial}</span>{:else}<Icon name="user" />{/if}
       </a>
     </div>
-    {@render scanButton()}
+    {#if !viewOnly()}{@render scanButton()}{/if}
   {:else}
     {#each phone as item}{@render link(item)}{/each}
-    {@render scanButton()}
+    {#if !viewOnly()}{@render scanButton()}{/if}
   {/if}
 </nav>
 
@@ -109,6 +105,7 @@
   .group { display: contents; }
   /* wide screens: the bar becomes a slim rail on the left edge, same shapes and colours */
   /* narrow (a phone with larger text: 393 px / 1.3 = 302): no room for the name of the open page beside the icons */
+  nav.noscan { padding-right: 10px; }
   @media (max-width: 369px) { a.active { padding: 0; } a span { display: none; } }
   /* very narrow: the bar uses the width, the items share it and show only their icons (their names stay as aria-label) */
   @media (max-width: 299px) {
@@ -118,7 +115,7 @@
     a span { display: none; }
     .scan { width: 46px; height: 46px; border-radius: 23px; }
   }
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 700px) and (min-height: 700px) {
     nav {
       left: 16px; top: calc(16px + var(--band, 0px)); bottom: 16px; transform: none; width: 76px; height: auto; border-radius: 38px;
       padding: 18px 8px 8px; flex-direction: column; justify-content: flex-start; gap: 10px;
@@ -134,5 +131,6 @@
     .me .display { letter-spacing: 0; font-family: var(--f-display); font-weight: 800; line-height: 1; }
     .me.active { border-color: var(--nav-on-bg); }
     .scan { margin-top: 6px; }
+    nav.noscan { padding: 18px 8px; }
   }
 </style>

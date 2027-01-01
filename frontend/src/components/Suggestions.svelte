@@ -7,6 +7,7 @@
   import { api, ApiError } from '../lib/api';
   import { fmt, t } from '../lib/i18n';
   import { portionsLabel, sourceLabel } from '../lib/portion';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import { mealByTime, openAmount, ui } from '../lib/store.svelte';
   import type { Food, SuggestFocus, SuggestionItem, Suggestions } from '../lib/types';
   import Icon from './Icon.svelte';
@@ -106,10 +107,10 @@
                   {:else}
                     <div class="main">{@render body(item, tag)}</div>
                   {/if}
-                  <button type="button" class="round add" onclick={() => add(item)}
+                  {#if !viewOnly()}<button type="button" class="round add" onclick={() => add(item)}
                     aria-label={t('sgAdd', { name: item.food.name ?? '?', amount: portionsLabel(item.portions) })} title={t('sgAdd', { name: item.food.name ?? '?', amount: portionsLabel(item.portions) })}>
                     <Icon name="plus" size={20} stroke={2.4} />
-                  </button>
+                  </button>{/if}
                 </li>
               {/each}
             </ul>

@@ -15,9 +15,10 @@
   import { api, ApiError } from '../lib/api';
   import { cookRun, onRunFinished, refreshRun } from '../lib/cookidooRun.svelte';
   import { fmt, lang, t } from '../lib/i18n';
-  import { media, wide } from '../lib/media.svelte';
+  import { phone, wide } from '../lib/media.svelte';
   import { portionsText, sourceLabel } from '../lib/portion';
   import { router, setQuery } from '../lib/router.svelte';
+  import { viewOnly } from '../lib/viewOnly.svelte';
   import { loadVision, mealByTime, openAmount, openRecipe, toast, ui, visionReady } from '../lib/store.svelte';
   import { photoNutrition, recipeLines } from '../lib/vision';
   import PhotoCapture from '../components/PhotoCapture.svelte';
@@ -146,12 +147,11 @@
   const current = $derived(shown?.find((i) => i.key === selected) ?? shown?.[0] ?? null);
   const pick = (i: Item) => {
     if (wide.on) selected = i.key;
-    else if (i.recipe) openRecipe({ recipe: i.recipe });
+    else if (i.recipe && !viewOnly()) openRecipe({ recipe: i.recipe });
     else sheet = i.food;
   };
   const log = (food: Food) => openAmount({ food, meal: mealByTime(), day: ui.day });
   const portions = (i: Item) => (i.portions == null ? '' : portionsText(i.portions));
-  const phone = media('(max-width: 899px)');
   const cookidoo = $derived(ui.me?.features?.cookidoo === true);
   const webRecipes = $derived(ui.me?.features?.web_recipes === true);
   const ways = $derived([
@@ -182,7 +182,7 @@
   }
   // a run that takes over many recipes: the list reloads when it ends; while it runs a slim banner says so (and opens the dialog)
   $effect(() => {
-    if (!cookidoo) return;
+    if (!cookidoo || viewOnly()) return;
     void refreshRun();
     return onRunFinished(() => { void load(); });
   });
@@ -214,7 +214,7 @@
 <div class="page split">
   <div class="page-head">
     <h1>{t('recipesTitle')}</h1>
-    <div class="actions">
+    {#if !viewOnly()}<div class="actions">
       {#if phone.on && ways.length > 0}
         <ActionMenu tone="lime" icon="plus" aria={t('addMenu')} testid="add-menu"
           items={[{ key: 'new', label: t('addMenuNew'), icon: 'plus', onselect: () => openRecipe({ recipe: null }) }, ...ways]} />
@@ -228,7 +228,7 @@
           <ActionMenu label={t('addTake')} aria={t('addTakeAria')} items={ways} testid="take-menu" />
         {/if}
       {/if}
-    </div>
+    </div>{/if}
   </div>
 
   <div class="cols" class:solo={items?.length === 0 && groups.length === 0}>
@@ -245,7 +245,7 @@
         <span class="mark" aria-hidden="true"><Icon name="pot" size={34} stroke={2} /></span>
         <h2 id="rec-empty" class="display">{t('recipesEmptyTitle')}</h2>
         <p>{t('recipesEmptyText')}</p>
-        <button class="btn lime" onclick={() => openRecipe({ recipe: null })}>{t('newRecipe')}</button>
+        {#if !viewOnly()}<button class="btn lime" onclick={() => openRecipe({ recipe: null })}>{t('newRecipe')}</button>{/if}
       </section>
     {:else if items}
       <Suggestions day={ui.day} variant="page" group={active === 'all' ? undefined : active} onpick={pickFood} />
@@ -253,7 +253,7 @@
       <SearchField bind:value={query} placeholder={t('recipesSearch')} />
       <div class="meta">
         <p class="note" aria-live="polite">{countText}</p>
-        {#if shown && shown.length > 0}
+        {#if shown && shown.length > 0 && !viewOnly()}
           <button type="button" class="btn quiet-btn small" aria-pressed={selecting} onclick={() => (selecting ? stopSelecting() : (selecting = true))}>{selecting ? t('grpSelectDone') : t('grpSelect')}</button>
         {/if}
       </div>
@@ -289,9 +289,9 @@
                   <small>{t('perPortion')}</small>
                 </span>
               </button>
-              <button class="round add" onclick={() => log(r.food)} aria-label={t('recipeLog', { name: r.name })} title={t('recipeLog', { name: r.name })}>
+              {#if !viewOnly()}<button class="round add" onclick={() => log(r.food)} aria-label={t('recipeLog', { name: r.name })} title={t('recipeLog', { name: r.name })}>
                 <Icon name="plus" size={20} stroke={2.4} />
-              </button>
+              </button>{/if}
             {/if}
           </li>
         {/each}
@@ -315,7 +315,7 @@
               onreload={current.food.source === 'web' ? (webRecipes ? () => reload(current.food) : undefined) : cookidoo ? () => reload(current.food) : undefined} onremove={() => remove(current.food)} />
           {/if}
         {/key}
-        <GroupAssign foodId={current.food.id} {groups} onchange={load} />
+        {#if !viewOnly()}<GroupAssign foodId={current.food.id} {groups} onchange={load} />{/if}
       {:else}
         <p class="note empty">{t('detailPickRecipe')}</p>
       {/if}
@@ -327,8 +327,8 @@
 {#if sheet}
   {@const food = sheet}
   <Sheet title={sourceLabel(food) ?? 'Cookidoo'} label={food.name ?? 'Cookidoo'} tall onclose={() => (sheet = null)}>
-    <FoodPanel {food} onchanged={photoChanged} onadd={() => { sheet = null; log(food); }} onreload={food.source === 'web' ? (webRecipes ? () => reload(food) : undefined) : cookidoo ? () => reload(food) : undefined} onremove={() => remove(food)} />
-    <GroupAssign foodId={food.id} {groups} onchange={load} />
+    <FoodPanel {food} recipe={recipes?.find((r) => r.food.id === food.id) ?? null} onchanged={photoChanged} onadd={() => { sheet = null; log(food); }} onreload={food.source === 'web' ? (webRecipes ? () => reload(food) : undefined) : cookidoo ? () => reload(food) : undefined} onremove={() => remove(food)} />
+    {#if !viewOnly()}<GroupAssign foodId={food.id} {groups} onchange={load} />{/if}
   </Sheet>
 {/if}
 {#if taking}
@@ -370,7 +370,7 @@
   .page-head .btn { min-height: 44px; padding: 0 16px; }
   .actions { display: flex; gap: 8px; align-items: center; }
   .short { display: none; }
-  @media (max-width: 899px) { .long { display: none; } .short { display: inline; } }
+  @media (max-width: 699px), (max-width: 899px) and (max-height: 699px) { .long { display: none; } .short { display: inline; } }
   @media (max-width: 349px) { .short { display: none; } }
   .list { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .rrow { display: flex; align-items: center; gap: 6px; }
@@ -408,7 +408,7 @@
   .invite h2 { font-size: 30px; line-height: 1.05; letter-spacing: -0.03em; }
   .invite p { font-size: 15px; line-height: 1.45; color: var(--quiet); max-width: 46ch; }
   .invite .btn { margin-top: 6px; }
-  @media (min-width: 1280px) {
+  @media (min-width: 1100px) {
     .cols { display: grid; grid-template-columns: minmax(360px, 0.85fr) minmax(0, 1.15fr); gap: 28px; align-items: start; }
     .cols.solo { display: block; max-width: 640px; }
     .pane { position: sticky; top: calc(24px + var(--band, 0px)); }

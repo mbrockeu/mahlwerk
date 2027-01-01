@@ -109,7 +109,7 @@
 html { background: var(--stone); }
 /* Focus must not hide behind the fixed bottom navigation (WCAG 2.4.11); the wide layout has a rail on the left, which main's padding already clears. */
 html { scroll-padding-bottom: calc(var(--nav-h) + 18px + var(--safe-b) + 16px); }
-@media (min-width: 900px) { html { scroll-padding-bottom: 24px; } }
+@media (min-width: 900px), (min-width: 700px) and (min-height: 700px) { html { scroll-padding-bottom: 24px; } }
 body {
   margin: 0; min-height: 100dvh; background: var(--stone); color: var(--text);
   font-family: var(--f-body); font-size: 15px; line-height: 1.35; -webkit-text-size-adjust: 100%;
@@ -150,10 +150,10 @@ ul { list-style: none; margin: 0; padding: 0; }
 .page-head h1 { font-family: var(--f-display); font-weight: 800; font-size: 34px; letter-spacing: -0.03em; line-height: 1; }
 
 /* phone: the round menu button (MoreMenu) sits at the right end of the title row of the main pages */
-@media (max-width: 899px) { main.hasmenu .page-head { padding-right: 56px; } }
+@media (max-width: 699px), (max-width: 899px) and (max-height: 699px) { main.hasmenu .page-head { padding-right: 56px; } }
 
 /* wide screens: content sits right of the navigation rail */
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 700px) and (min-height: 700px) {
   main { padding-left: 108px; }
   .page { padding: 36px 36px 56px; max-width: 560px; }
   .page.wide { max-width: 1200px; }
@@ -161,7 +161,8 @@ ul { list-style: none; margin: 0; padding: 0; }
   .page-head h1 { font-size: 42px; }
 }
 /* big windows: split layouts (Products, Weight) use the width; the content grows with it up to a calm maximum */
-@media (min-width: 1280px) { .page.split { max-width: 1320px; } }
+@media (min-width: 700px) and (min-height: 700px) { .page.split { max-width: 760px; } }
+@media (min-width: 1100px) { .page.split { max-width: 1320px; } }
 @media (min-width: 1800px) { .page.split { max-width: 1660px; } }
 
 /* buttons */
