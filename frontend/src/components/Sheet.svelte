@@ -56,10 +56,11 @@
     if (!vv) return;
     const gap = Math.round(window.innerHeight - vv.height - vv.offsetTop);
     const next = vv.scale < 1.05 && gap > 80 ? gap : 0;
-    const opened = next > 0 && covered === 0;
+    if (next === covered) return;
     covered = next;
+    // the room left changes in several steps while the keys slide in: after each one bring the field being typed in back into view
     const field = document.activeElement;
-    if (opened && field instanceof HTMLElement && body.contains(field)) requestAnimationFrame(() => field.scrollIntoView({ block: 'nearest' }));
+    if (next > 0 && field instanceof HTMLElement && body.contains(field)) requestAnimationFrame(() => field.scrollIntoView({ block: 'center' }));
   }
 
   // ---- swipe down to close (phones: below 900 px a sheet comes from the bottom; wider it is a centred dialog and has no grip) ----
@@ -216,6 +217,8 @@
   .lifted .sheet { max-height: calc(100% - 8px); }
   .lifted .foot { padding-bottom: 12px; }
   .lifted .backdrop { bottom: -100dvh; }
+  /* whatever shows between the bar and the keys (rounded corners, a strip while they move) belongs to the sheet, not to the page behind */
+  @media (max-width: 899px) { .lifted .sheet::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 60dvh; background: var(--sheet); } }
   /* the grip and the head are the handle: a finger there moves the sheet instead of scrolling */
   .zone { touch-action: none; user-select: none; -webkit-user-select: none; }
   .grip { width: 44px; height: 5px; border-radius: 3px; background: var(--hairline); margin: 0 auto 6px; }

@@ -26,6 +26,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 - A basic food logged once could no longer be found by its English name.
+- With very large text the amount field is scrolled fully into view above the keyboard, and no strip of the page shows below the dialog.
 - Layout with larger text on a phone (iOS zooms the page to about 302 px): navigation bar, streak, macro tiles, product names and more.
 - UI audit: English names in the amount dialog, touch hints without "hover", larger tap targets, readable camera errors, the weight tile
   no longer cut off, badges go back to where one came from.

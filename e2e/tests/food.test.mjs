@@ -87,3 +87,29 @@ test('amount sheet on a phone with larger text: result and button stay in reach,
     assert.ok(await bottom() > 600, 'back at the bottom');
   });
 });
+
+test('amount sheet with very large text: the field being typed in is fully in view above the keyboard', async () => {
+  await api('POST', 'foods', food('Smoke Sugar', 400));
+  await withPage(browser, 'sheet-ax1', async (page) => {
+    await page.setViewportSize({ width: 268, height: 583 }); // iPhone at AX1: the page is zoomed by 1.5
+    await page.addInitScript(() => {
+      const vv = new EventTarget(); Object.assign(vv, { scale: 1, offsetTop: 0, height: 583 });
+      Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add to Lunch', exact: true }).click();
+    await page.getByRole('dialog').getByRole('searchbox').first().fill('Smoke Sugar');
+    await page.getByRole('dialog').getByRole('button', { name: /^Smoke Sugar/ }).first().click();
+    const sheet = page.getByRole('dialog', { name: 'Smoke Sugar' });
+    const field = sheet.getByRole('textbox').first(), button = sheet.getByRole('button', { name: 'Add to diary' });
+    await field.focus();
+    for (const height of [480, 400, 359]) { // the keys slide in step by step
+      await page.evaluate((h) => { window.visualViewport.height = h; window.visualViewport.dispatchEvent(new Event('resize')); }, height);
+      await page.waitForTimeout(120);
+    }
+    const f = await field.boundingBox(), b = await button.boundingBox(), head = await sheet.getByRole('button', { name: 'Close' }).boundingBox();
+    assert.ok(f.y >= head.y + head.height && f.y + f.height <= b.y, `field ${f.y}-${f.y + f.height} between head ${head.y + head.height} and bar ${b.y}`);
+    assert.ok(b.y + b.height <= 359);
+    await page.screenshot({ path: '/tmp/ax1.png' });
+  });
+});
