@@ -261,7 +261,7 @@ input[type='search']::-webkit-search-cancel-button, input[type='search']::-webki
 /* very narrow screens (a phone at 200 % zoom is about 195 CSS px): give the content the width, let text wrap instead of being cut (WCAG 1.4.4, 1.4.10) */
 @media (max-width: 299px) {
   .page { padding-left: 10px; padding-right: 10px; }
-  main.hasmenu .page-head { padding-right: 50px; }
+  main.hasmenu .page-head { padding-right: 62px; }
   .page-head { flex-wrap: wrap; }
   .page-head h1 { font-size: min(26px, 10vw); overflow-wrap: break-word; hyphens: auto; min-width: 0; max-width: 100%; }
   .btn { padding: 0 14px; min-width: 0; max-width: 100%; }

@@ -48,20 +48,29 @@
     };
   });
 
-  // The on-screen keyboard of iOS lies over the page instead of making it smaller: lift the sheet by what it covers, so that the bar at the
-  // bottom stands right above the keys. Where the page itself shrinks (Android) nothing is covered. Pinch zoom is no keyboard.
-  let covered = $state(0);
+  // The on-screen keyboard of iOS lies over the page instead of making it smaller, and iOS often also pushes the page up under it
+  // (`offsetTop`), so that the head of the sheet leaves the screen. While the keys are there the sheet therefore lives in exactly the part
+  // that can be seen (the visual viewport), whichever way iOS got there. Where the page itself shrinks (Android) there is nothing to do;
+  // pinch zoom is no keyboard.
+  let seen = $state<{ top: number; height: number } | null>(null);
   function keyboard() {
     const vv = window.visualViewport;
     if (!vv) return;
-    const gap = Math.round(window.innerHeight - vv.height - vv.offsetTop);
-    const next = vv.scale < 1.05 && gap > 80 ? gap : 0;
-    if (next === covered) return;
-    covered = next;
-    // the room left changes in several steps while the keys slide in: after each one bring the field being typed in back into view
-    const field = document.activeElement;
-    if (next > 0 && field instanceof HTMLElement && body.contains(field)) requestAnimationFrame(() => field.scrollIntoView({ block: 'center' }));
+    const open = vv.scale < 1.05 && window.innerHeight - vv.height > 80;
+    const next = open ? { top: Math.max(0, Math.round(vv.offsetTop)), height: Math.round(vv.height) } : null;
+    if (next?.top === seen?.top && next?.height === seen?.height) return;
+    seen = next;
+    if (next) requestAnimationFrame(reveal); // the room changes in several steps while the keys slide in: after each one
   }
+  /** Bring the field being typed in to the middle of the scrolling part. By hand, not with scrollIntoView: that would move the page as well. */
+  function reveal() {
+    const field = document.activeElement;
+    if (!seen || !(field instanceof HTMLElement) || field === body || !body?.contains(field)) return;
+    const f = field.getBoundingClientRect(), b = body.getBoundingClientRect();
+    body.scrollTop += f.top + f.height / 2 - (b.top + b.height / 2);
+  }
+  // another field while the keys are already there, and once more when iOS has finished its own scrolling
+  const focused = () => { requestAnimationFrame(reveal); window.setTimeout(() => { keyboard(); reveal(); }, 400); };
 
   // ---- swipe down to close (phones: below 900 px a sheet comes from the bottom; wider it is a centred dialog and has no grip) ----
   // Pointer events on the grip and the head (touch and mouse); the content follows only while it is scrolled to the very top, with touch events
@@ -185,7 +194,7 @@
   }
 </script>
 
-<div class="sheet-wrap" class:lifted={covered > 0} style:bottom={covered ? `${covered}px` : undefined} bind:this={wrap}>
+<div class="sheet-wrap" class:lifted={seen !== null} style:top={seen ? `${seen.top}px` : undefined} style:bottom={seen ? 'auto' : undefined} style:height={seen ? `${seen.height}px` : undefined} bind:this={wrap}>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="backdrop" bind:this={backdrop} onclick={onclose}></div>
   <div class="sheet" class:tall bind:this={sheet} role="dialog" aria-modal="true" aria-label={label ?? title} tabindex="-1" onkeydown={keydown}>
@@ -198,7 +207,7 @@
         <button class="round" onclick={onclose} aria-label={t('close')}><Icon name="close" size={22} /></button>
       </header>
     </div>
-    <div class="body" class:footed={!!footer} bind:this={body}>{@render children()}</div>
+    <div class="body" class:footed={!!footer} bind:this={body} onfocusin={focused}>{@render children()}</div>
     <!-- what the sheet is for (result and main button) stays in reach while the content above scrolls -->
     {#if footer}<div class="foot">{@render footer()}</div>{/if}
   </div>
@@ -216,7 +225,7 @@
   .sheet.tall { height: 92dvh; }
   .lifted .sheet { max-height: calc(100% - 8px); }
   .lifted .foot { padding-bottom: 12px; }
-  .lifted .backdrop { bottom: -100dvh; }
+  .lifted .backdrop { top: -100dvh; bottom: -100dvh; }
   /* whatever shows between the bar and the keys (rounded corners, a strip while they move) belongs to the sheet, not to the page behind */
   @media (max-width: 899px) { .lifted .sheet::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 60dvh; background: var(--sheet); } }
   /* the grip and the head are the handle: a finger there moves the sheet instead of scrolling */

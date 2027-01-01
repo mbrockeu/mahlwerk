@@ -103,13 +103,19 @@ test('amount sheet with very large text: the field being typed in is fully in vi
     const sheet = page.getByRole('dialog', { name: 'Smoke Sugar' });
     const field = sheet.getByRole('textbox').first(), button = sheet.getByRole('button', { name: 'Add to diary' });
     await field.focus();
-    for (const height of [480, 400, 359]) { // the keys slide in step by step
-      await page.evaluate((h) => { window.visualViewport.height = h; window.visualViewport.dispatchEvent(new Event('resize')); }, height);
-      await page.waitForTimeout(120);
+    const head = sheet.getByRole('button', { name: 'Close' });
+    // both ways of iOS: the keys only cover the page, or the page is pushed up under them as well (offsetTop)
+    for (const pushed of [false, true]) {
+      for (const height of [480, 400, 359]) { // the keys slide in step by step
+        await page.evaluate(([h, top]) => { Object.assign(window.visualViewport, { height: h, offsetTop: top }); window.visualViewport.dispatchEvent(new Event('resize')); }, [height, pushed ? 583 - height : 0]);
+        await page.waitForTimeout(120);
+      }
+      await sheet.evaluate((el) => { el.querySelector('.body').scrollTop = 0; }); // as if iOS had scrolled it away
+      await field.blur(); await field.focus(); await page.waitForTimeout(600);
+      const top = pushed ? 224 : 0, f = await field.boundingBox(), b = await button.boundingBox(), h = await head.boundingBox();
+      assert.ok(h.y >= top, `pushed ${pushed}: the head is on screen (${h.y})`);
+      assert.ok(f.y >= h.y + h.height && f.y + f.height <= b.y, `pushed ${pushed}: field ${f.y}-${f.y + f.height} between ${h.y + h.height} and ${b.y}`);
+      assert.ok(b.y + b.height <= top + 359 && b.y + b.height > top + 320, `pushed ${pushed}: the bar right above the keys (${b.y + b.height})`);
     }
-    const f = await field.boundingBox(), b = await button.boundingBox(), head = await sheet.getByRole('button', { name: 'Close' }).boundingBox();
-    assert.ok(f.y >= head.y + head.height && f.y + f.height <= b.y, `field ${f.y}-${f.y + f.height} between head ${head.y + head.height} and bar ${b.y}`);
-    assert.ok(b.y + b.height <= 359);
-    await page.screenshot({ path: '/tmp/ax1.png' });
   });
 });

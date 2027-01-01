@@ -101,7 +101,7 @@
     position: relative; width: 60px; height: 60px; border-radius: 30px; background: var(--lime); color: var(--on-lime);
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
-  .dots { position: absolute; inset: 0; }
+  .dots { position: absolute; inset: 0; width: 100%; height: 100%; }
   .pulse { animation: pulse 520ms ease-out; }
   .pulse2 { animation: pulse2 520ms ease-out; }
   @keyframes pulse { 0% { transform: scale(1); } 35% { transform: scale(1.22); } 100% { transform: scale(1); } }
@@ -117,7 +117,6 @@
     a.active { padding: 0; }
     a span { display: none; }
     .scan { width: 46px; height: 46px; border-radius: 23px; }
-    .dots { transform: scale(0.77); }
   }
   @media (min-width: 900px) {
     nav {
