@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  // where the page behind stood when the first sheet opened: iOS scrolls it to get at a field and leaves it there
+  let pageY = 0;
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { onMount } from 'svelte';
@@ -32,6 +37,7 @@
 
   onMount(() => {
     opener = document.activeElement;
+    if (!document.body.classList.contains('locked')) pageY = window.scrollY;
     document.body.classList.add('locked');
     const inerted = makeBehindInert();
     sheet.focus({ preventScroll: true });
@@ -43,25 +49,34 @@
       vv?.removeEventListener('scroll', keyboard);
       const others = document.querySelectorAll('.sheet-wrap').length;
       inerted.forEach((el) => el.removeAttribute('inert'));
-      if (others <= 1) document.body.classList.remove('locked');
+      document.body.classList.remove('keys');
+      if (others <= 1) { document.body.classList.remove('locked'); if (typed && location.hash === hash) pageBack(); }
       if (opener instanceof HTMLElement && document.contains(opener)) opener.focus({ preventScroll: true });
     };
   });
 
   // The on-screen keyboard of iOS lies over the page instead of making it smaller, and iOS often also pushes the page up under it
   // (`offsetTop`), so that the head of the sheet leaves the screen. While the keys are there the sheet therefore lives in exactly the part
-  // that can be seen (the visual viewport), whichever way iOS got there. Where the page itself shrinks (Android) there is nothing to do;
-  // pinch zoom is no keyboard.
+  // that can be seen (the visual viewport), whichever way iOS got there. Measured in the app (iOS 27): `innerHeight` shrinks with the keys,
+  // `clientHeight` does not; with larger text `scale` is above 1 all the time, so pinch zoom is told by the width instead.
+  let typed = false; // the keys were open in this sheet
+  const hash = location.hash;
   let seen = $state<{ top: number; height: number } | null>(null);
   function keyboard() {
     const vv = window.visualViewport;
     if (!vv) return;
-    const open = vv.scale < 1.05 && window.innerHeight - vv.height > 80;
+    const page = document.documentElement;
+    const open = vv.width > page.clientWidth * 0.95 && page.clientHeight - vv.height > 80;
     const next = open ? { top: Math.max(0, Math.round(vv.offsetTop)), height: Math.round(vv.height) } : null;
     if (next?.top === seen?.top && next?.height === seen?.height) return;
+    if (seen && !next) pageBack();
     seen = next;
+    if (next) typed = true;
+    document.body.classList.toggle('keys', next !== null);
     if (next) requestAnimationFrame(reveal); // the room changes in several steps while the keys slide in: after each one
   }
+  /** Put the page behind back to where it was. */
+  function pageBack() { if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo({ top: pageY, behavior: 'instant' }); }
   /** Bring the field being typed in to the middle of the scrolling part. By hand, not with scrollIntoView: that would move the page as well. */
   function reveal() {
     const field = document.activeElement;

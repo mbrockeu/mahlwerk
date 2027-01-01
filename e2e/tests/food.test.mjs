@@ -62,7 +62,7 @@ test('amount sheet on a phone with larger text: result and button stay in reach,
     await page.setViewportSize({ width: 302, height: 655 });
     // iOS: the keyboard covers the page, only the visual viewport gets smaller
     await page.addInitScript(() => {
-      const vv = new EventTarget(); Object.assign(vv, { scale: 1, offsetTop: 0, height: 655 });
+      const vv = new EventTarget(); Object.assign(vv, { scale: 1.3, offsetTop: 0, height: 655, width: 302 }); // as measured in the app: larger text is a scale
       Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
     });
     await page.goto('/');
@@ -85,6 +85,10 @@ test('amount sheet on a phone with larger text: result and button stay in reach,
     await page.evaluate(() => { window.visualViewport.height = 655; window.visualViewport.dispatchEvent(new Event('resize')); });
     await page.waitForTimeout(100);
     assert.ok(await bottom() > 600, 'back at the bottom');
+    // two fingers zooming in are no keyboard: the visible part gets narrower too
+    await page.evaluate(() => { Object.assign(window.visualViewport, { height: 327, width: 151, scale: 2.6 }); window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(100);
+    assert.ok(await bottom() > 600, 'pinch zoom leaves the sheet alone');
   });
 });
 
@@ -93,7 +97,7 @@ test('amount sheet with very large text: the field being typed in is fully in vi
   await withPage(browser, 'sheet-ax1', async (page) => {
     await page.setViewportSize({ width: 268, height: 583 }); // iPhone at AX1: the page is zoomed by 1.5
     await page.addInitScript(() => {
-      const vv = new EventTarget(); Object.assign(vv, { scale: 1, offsetTop: 0, height: 583 });
+      const vv = new EventTarget(); Object.assign(vv, { scale: 1.5, offsetTop: 0, height: 583, width: 268 });
       Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
     });
     await page.goto('/');
@@ -112,10 +116,37 @@ test('amount sheet with very large text: the field being typed in is fully in vi
       }
       await sheet.evaluate((el) => { el.querySelector('.body').scrollTop = 0; }); // as if iOS had scrolled it away
       await field.blur(); await field.focus(); await page.waitForTimeout(600);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('nav')).visibility), 'hidden');
       const top = pushed ? 224 : 0, f = await field.boundingBox(), b = await button.boundingBox(), h = await head.boundingBox();
       assert.ok(h.y >= top, `pushed ${pushed}: the head is on screen (${h.y})`);
       assert.ok(f.y >= h.y + h.height && f.y + f.height <= b.y, `pushed ${pushed}: field ${f.y}-${f.y + f.height} between ${h.y + h.height} and ${b.y}`);
       assert.ok(b.y + b.height <= top + 359 && b.y + b.height > top + 320, `pushed ${pushed}: the bar right above the keys (${b.y + b.height})`);
     }
+  });
+});
+
+test('closing a sheet puts the page behind back to where it was', async () => {
+  await withPage(browser, 'sheet-settle', async (page) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.addInitScript(() => {
+      const vv = new EventTarget(); Object.assign(vv, { scale: 1, offsetTop: 0, height: 700, width: 390 });
+      Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    });
+    await page.goto('/');
+    const add = page.getByRole('button', { name: 'Add to Lunch', exact: true });
+    await add.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => scrollY);
+    await add.click();
+    await page.getByRole('dialog').getByRole('searchbox').first().focus();
+    const keys = (height) => page.evaluate((h) => { window.visualViewport.height = h; window.visualViewport.dispatchEvent(new Event('resize')); }, height);
+    await keys(380);
+    await page.evaluate(() => scrollTo(0, scrollY - 120)); // what iOS does to get at the field
+    await keys(700);
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => scrollY), before);
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => scrollY), before);
+    assert.equal(await page.evaluate(() => document.body.className.includes('keys')), false);
   });
 });

@@ -115,6 +115,10 @@ body {
   font-family: var(--f-body); font-size: 15px; line-height: 1.35; -webkit-text-size-adjust: 100%;
 }
 body.locked { overflow: hidden; }
+/* a sheet with the iOS keyboard open: behind the see-through row above the keys the page would show; only the sheet and the toasts stay */
+body.keys { background: var(--sheet); }
+body.keys #app { visibility: hidden; }
+body.keys .sheet-wrap, body.keys .toast-live { visibility: visible; }
 /* Home-screen app: no rubber band at the page's ends; the pull to refresh (PullRefresh) draws its own indicator. */
 @media (display-mode: standalone) { html { overscroll-behavior-y: contain; } }
 h1, h2, h3, p { margin: 0; }
