@@ -157,6 +157,9 @@ tests/test_copy_templates.py::test_template_from_a_meal_and_apply
 tests/test_copy_templates.py::test_template_apply_only_some_items
 tests/test_copy_templates.py::test_template_holds_a_snapshot
 tests/test_copy_templates.py::test_template_rename_delete_and_validation
+tests/test_copy_templates.py::test_template_items_can_be_changed
+tests/test_copy_templates.py::test_template_item_keeps_its_copy_when_only_the_amount_changes
+tests/test_copy_templates.py::test_template_change_is_checked_and_changes_nothing_on_an_error
 tests/test_copy_templates.py::test_templates_belong_to_one_user
 tests/test_demo.py::test_switch_off_answers_404
 tests/test_demo.py::test_switch_values[1-True]

@@ -637,6 +637,7 @@ export interface FoodDetail extends Omit<FoodStat, 'share' | 'avg_amount'> {
 }
 
 interface TemplateItem {
+  id: number;
   food_id: number | null;
   name: string;
   brand: string | null;
@@ -644,6 +645,9 @@ interface TemplateItem {
   unit: 'g' | 'ml';
   kcal: number | null;
 }
+
+/** An item of a changed template: `id` for one that stays, with `food_id` another food in its place, `food_id` alone for a new one. */
+export interface TemplateChange { id?: number; food_id?: number; amount: number }
 
 export interface Template {
   id: number;

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { expect } from '../expect.mjs';
-import { apiClient, launch, withPage } from '../lib.mjs';
+import { APP, apiClient, launch, withPage } from '../lib.mjs';
 
 const api = apiClient();
 let browser;
@@ -89,5 +89,76 @@ test('a template name that exists gets a hint and can still be saved', async () 
     await expect(page.getByText('You already have a template with this name.', { exact: false })).toBeVisible();
     await page.getByLabel('Template name').fill('Toast party 2');
     await expect(page.getByText('You already have a template with this name.', { exact: false })).toHaveCount(0);
+  });
+});
+
+test('what is in a template can be changed on the recipes page, without logging anything', async () => {
+  const mk = (name, more = {}) => api('POST', 'foods', { name, per_100: { kcal: 100, protein: 5, carbs: 20, fat: 5 }, ...more });
+  const [oats, milk] = [await mk('Edit Oats'), await mk('Edit Milk', { unit: 'ml' })];
+  await mk('Edit Banana');
+  await mk('Edit Honey');
+  const made = await api('POST', 'templates', { name: 'Porridge', items: [{ food_id: oats.id, amount: 50.123 }, { food_id: milk.id, amount: 200 }, { food_id: oats.id, amount: 30 }] });
+  const stored = async () => { const tpl = (await api('GET', 'templates')).find((x) => x.id === made.id); return tpl && [tpl.name, ...tpl.items.map((i) => `${i.name} ${i.amount}`)]; };
+  const before = await now();
+
+  await withPage(browser, 'templates-edit', async (page) => {
+    await page.goto('/#/recipes');
+    await page.getByRole('tab', { name: 'Templates' }).click();
+    await page.getByRole('button', { name: /^Porridge/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Edit template' });
+    const picker = (title) => page.getByRole('dialog', { name: title });
+
+    // cancel changes nothing
+    await sheet.getByLabel('Amount of Edit Milk (ml)').fill('1');
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await stored(), ['Porridge', 'Edit Oats 50.123', 'Edit Milk 200', 'Edit Oats 30']);
+
+    await page.getByRole('button', { name: /^Porridge/ }).click();
+    await sheet.getByLabel('Amount of Edit Milk (ml)').fill('0');
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(sheet.getByText('Check the amount of Edit Milk', { exact: false })).toBeVisible();
+    await sheet.getByLabel('Amount of Edit Milk (ml)').fill('250');
+    await sheet.getByRole('button', { name: 'Remove Edit Oats' }).nth(1).click();
+    await sheet.getByRole('button', { name: 'Swap Edit Oats' }).click(); // the same unit: the amount stays
+    await picker('Swap food').getByRole('searchbox').fill('Edit Banana');
+    await picker('Swap food').getByRole('button', { name: /^Edit Banana/ }).click();
+    await sheet.getByRole('button', { name: 'Add food' }).click();
+    await picker('Add food').getByRole('searchbox').fill('Edit Honey');
+    await picker('Add food').getByRole('button', { name: /^Edit Honey/ }).click();
+    await sheet.getByLabel('Amount of Edit Honey (g)').fill('10');
+    await sheet.getByLabel('Template name').fill('Porridge deluxe');
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('button', { name: /^Porridge deluxe/ })).toBeVisible();
+    assert.deepEqual(await stored(), ['Porridge deluxe', 'Edit Banana 50.12', 'Edit Milk 250', 'Edit Honey 10']);
+
+    // the same from the add sheet; an untouched amount stays exactly as it was
+    const add = await open(page, 'Templates');
+    await add.getByRole('button', { name: 'Options for Porridge deluxe' }).click();
+    await add.getByRole('button', { name: 'Edit contents' }).click();
+    await sheet.getByRole('button', { name: 'Remove Edit Honey' }).click();
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Templates' })).toBeVisible(); // back in the add sheet
+    assert.deepEqual(await stored(), ['Porridge deluxe', 'Edit Banana 50.12', 'Edit Milk 250']);
+    assert.deepEqual(await now(), before);
+
+    // view only: the same list to look at, nothing to change (the app's own diary has no such switch)
+    if (!APP) {
+      await page.evaluate(() => localStorage.setItem('mahlwerk.viewOnly', '1'));
+      await page.goto('/?x=1#/recipes?view=templates');
+      await page.getByRole('button', { name: /^Porridge deluxe/ }).click();
+      const look = page.getByRole('dialog');
+      await expect(look.getByText('250 ml')).toBeVisible();
+      assert.equal(await look.getByRole('textbox').count(), 0);
+      assert.equal(await look.getByRole('button', { name: /Save|Swap|Remove|Delete|Add/ }).count(), 0);
+      await page.evaluate(() => localStorage.removeItem('mahlwerk.viewOnly'));
+    }
+
+    await page.goto('/?x=2#/recipes?view=templates');
+    await page.getByRole('button', { name: /^Porridge deluxe/ }).click();
+    await sheet.getByRole('button', { name: 'Delete template' }).click();
+    await sheet.getByRole('button', { name: 'Really delete?' }).click();
+    await expect(page.getByRole('button', { name: /^Porridge deluxe/ })).toHaveCount(0);
+    assert.equal(await stored(), undefined);
   });
 });

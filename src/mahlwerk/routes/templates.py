@@ -17,7 +17,7 @@ def template_out(row: dict) -> Template:
     for item in row["items"]:
         kcal = scale(item["per_100"], item["amount"])["kcal"]
         items.append({
-            "food_id": item["food_id"], "name": item["name"], "brand": item["brand"], "amount": item["amount"], "unit": item["unit"],
+            "id": item["id"], "food_id": item["food_id"], "name": item["name"], "brand": item["brand"], "amount": item["amount"], "unit": item["unit"],
             "kcal": None if kcal is None else r1(kcal),
         })
     return Template(id=row["id"], name=row["name"], kcal=r1(sum(i["kcal"] or 0 for i in items)), items=items)
@@ -54,11 +54,25 @@ def create_template(body: TemplateIn, user: dict = Depends(current_user), store:
 
 
 @router.patch("/templates/{template_id}", response_model=Template)
-def rename_template(
+def update_template(
     template_id: int, body: TemplatePatch, user: dict = Depends(current_user), store: Store = Depends(get_store)
 ) -> Template:
-    _own(store, user["id"], template_id)
-    store.rename_template(user["id"], template_id, body.name)
+    """Change the name, the items (the complete new list) or both; nothing is logged."""
+    have = {i["id"] for i in _own(store, user["id"], template_id)["items"]}
+    items = None
+    if body.items is not None:
+        items = []
+        for it in body.items:
+            if it.id is not None:
+                if it.id not in have:
+                    raise HTTPException(409, "the template has no such item (any more)")
+                have.discard(it.id)
+            food = None
+            if it.food_id is not None:
+                row, copy = _food_copy(store, user, it.food_id)
+                food = {"food_id": row["id"], **copy}
+            items.append({"id": it.id, "amount": it.amount, "food": food})
+    store.update_template(user["id"], template_id, body.name, items)
     return template_out(_own(store, user["id"], template_id))
 
 

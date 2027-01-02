@@ -4,13 +4,13 @@ import { templateApply, templateIn, templatePatch, type Template } from '../mode
 import { r1, scale } from '../nutrition.ts';
 import { pySum } from '../num.ts';
 import { addEntries, entriesOn, getEntries, getEntry } from '../store/diary.ts';
-import { createTemplate, deleteTemplate, getTemplate, listTemplates, renameTemplate, type ItemIn, type TemplateRow } from '../store/templates.ts';
+import { createTemplate, deleteTemplate, getTemplate, listTemplates, updateTemplate, type ItemChange, type ItemIn, type TemplateRow } from '../store/templates.ts';
 import { emitEntries, entriesOut, foodCopy, parseDay, snapshot } from './diary.ts';
 
 export function templateOut(row: TemplateRow): Template {
   const items = row.items.map((item) => {
     const kcal = scale(item.per_100, item.amount).kcal;
-    return { food_id: item.food_id, name: item.name, brand: item.brand, amount: item.amount, unit: item.unit, kcal: kcal === null ? null : r1(kcal) };
+    return { id: item.id, food_id: item.food_id, name: item.name, brand: item.brand, amount: item.amount, unit: item.unit, kcal: kcal === null ? null : r1(kcal) };
   });
   return { id: row.id, name: row.name, kcal: r1(pySum(items.map((i) => i.kcal ?? 0))), items };
 }
@@ -45,11 +45,25 @@ export const routes: Route[] = [
     return templateOut((await getTemplate(db, uid, await createTemplate(db, uid, body.name, items)))!);
   }, { status: 201 }),
 
+  // Change the name, the items (the complete new list) or both; nothing is logged.
   route('PATCH', '/api/v1/templates/{template_id}', async (req): Promise<Template> => {
     const templateId = pathInt(req, 'template_id');
     const body = parse(templatePatch, req.body);
-    await own(req, templateId);
-    await renameTemplate(req.ctx.db, req.user!.id, templateId, body.name);
+    const have = new Set((await own(req, templateId)).items.map((i) => i.id));
+    let items: ItemChange[] | null = null;
+    if (body.items !== null) {
+      items = [];
+      for (const it of body.items) {
+        if (it.id !== null && !have.delete(it.id)) throw new HttpError(409, 'the template has no such item (any more)');
+        let food: ItemChange['food'] = null;
+        if (it.food_id !== null) {
+          const { id, copy } = await foodCopy(req, it.food_id);
+          food = { food_id: id, ...copy };
+        }
+        items.push({ id: it.id, amount: it.amount, food });
+      }
+    }
+    await updateTemplate(req.ctx.db, req.user!.id, templateId, body.name, items);
     return templateOut(await own(req, templateId));
   }),
 

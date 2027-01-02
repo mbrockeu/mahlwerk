@@ -5,8 +5,8 @@
   import ScanPane from './ScanPane.svelte';
   import Sheet from './Sheet.svelte';
 
-  // The same search and scan as in the add sheet, but the pick goes back to the recipe instead of the diary.
-  let { onpick, onclose }: { onpick: (food: Food) => void; onclose: () => void } = $props();
+  // The same search and scan as in the add sheet, but the pick goes back to the recipe (or template) instead of the diary.
+  let { onpick, onclose, title }: { onpick: (food: Food) => void; onclose: () => void; title?: string } = $props();
 
   let tab = $state<'search' | 'scan'>('search');
   const tabs = [{ id: 'search', label: () => t('tabSearch') }, { id: 'scan', label: () => t('tabScan') }] as const;
@@ -19,7 +19,7 @@
   }
 </script>
 
-<Sheet title={t('ingredientTitle')} {onclose} tall>
+<Sheet title={title ?? t('ingredientTitle')} {onclose} tall>
   <div class="tabs" role="tablist">
     {#each tabs as item, i}
       <button role="tab" id="itab-{item.id}" aria-selected={tab === item.id} aria-controls="ipanel" tabindex={tab === item.id ? 0 : -1}

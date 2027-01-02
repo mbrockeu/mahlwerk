@@ -973,8 +973,28 @@ class TemplateIn(BaseModel):
         return self
 
 
+class TemplateItemPatch(BaseModel):
+    """An item that stays is named by its `id` (with `food_id`: another food in its place), a new one by `food_id` alone."""
+    id: int | None = None
+    food_id: int | None = None
+    amount: float = Field(gt=0, le=5000)
+
+    @model_validator(mode="after")
+    def _named(self):
+        if self.id is None and self.food_id is None:
+            raise ValueError("give `id`, `food_id` or both")
+        return self
+
+
 class TemplatePatch(BaseModel):
-    name: TemplateName
+    name: TemplateName | None = None
+    items: list[TemplateItemPatch] | None = Field(None, min_length=1, max_length=500, description="the complete new list")
+
+    @model_validator(mode="after")
+    def _something(self):
+        if self.name is None and self.items is None:
+            raise ValueError("give `name`, `items` or both")
+        return self
 
 
 class TemplateApply(BaseModel):
@@ -984,6 +1004,7 @@ class TemplateApply(BaseModel):
 
 
 class TemplateItem(BaseModel):
+    id: int
     food_id: int | None
     name: str
     brand: str | None

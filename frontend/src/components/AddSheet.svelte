@@ -15,6 +15,7 @@
   import MealPhoto from './MealPhoto.svelte';
   import ScanPane from './ScanPane.svelte';
   import Sheet from './Sheet.svelte';
+  import TemplateEditor from './TemplateEditor.svelte';
 
   let { meal: initialMeal, day, tab: initialTab, query: initialQuery = '', replace, photo: initialPhoto = false }: { meal: Meal; day: string; tab: AddTab; query?: string; replace?: Entry; photo?: boolean } = $props();
 
@@ -78,6 +79,8 @@
   let menuFor = $state<number | null>(null);
   let renameText = $state('');
   let confirmingDelete = $state(false);
+  let editing = $state<Template | null>(null); // the sheet with its contents, on top of this one
+  function editorClosed() { editing = null; menuFor = null; loadedFor = null; void loadTemplates(); } // the combos depend on the templates too
   let applying = $state(false);
 
   async function loadTemplates() {
@@ -315,6 +318,7 @@
                     <input bind:value={renameText} maxlength="80" autocomplete="off" />
                   </label>
                   {#if nameTaken(renameText, templates, template.id)}<p class="note" role="status">{t('templateNameTaken')}</p>{/if}
+                  <button type="button" class="btn lime" onclick={() => (editing = template)}><Icon name="edit" size={18} />{t('tplEditItems')}</button>
                   <div class="menubtns">
                     <button class="btn primary">{t('rename')}</button>
                     <button type="button" class="btn danger" onclick={() => removeTemplate(template)}>{confirmingDelete ? t('confirmDeleteTemplate') : t('delete')}</button>
@@ -329,6 +333,7 @@
   </div>
   {/if}
 </Sheet>
+{#if editing}<TemplateEditor template={editing} {templates} onclose={editorClosed} />{/if}
 
 {#snippet photoButton()}
   {#if visionReady() && !replace}

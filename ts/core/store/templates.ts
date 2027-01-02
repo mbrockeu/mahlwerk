@@ -1,4 +1,4 @@
-// Meal templates, per user (db.py: create_template, get_template, list_templates, rename_template, delete_template).
+// Meal templates, per user (db.py: create_template, get_template, list_templates, update_template, delete_template).
 import type { Db, Row } from '../db.ts';
 import { toJson } from '../db.ts';
 import type { Per100 } from '../nutrition.ts';
@@ -47,8 +47,31 @@ export async function listTemplates(db: Db, userId: number): Promise<TemplateRow
   return rows.map((r) => ({ ...r, items: items.get(r.id) ?? [] }) as TemplateRow);
 }
 
-export async function renameTemplate(db: Db, userId: number, templateId: number, name: string): Promise<boolean> {
-  return (await db.run('UPDATE template SET name = ? WHERE id = ? AND user_id = ?', [name, templateId, userId])).changes > 0;
+/** One item of a changed template: `id` names an item that stays (without `food` only its amount changes, its copy of the food is kept),
+ * without `id` it is a new one. */
+export interface ItemChange { id: number | null; amount: number; food: Omit<ItemIn, 'amount'> | null }
+
+/** Change the name, the items or both, all or nothing. `items` is the complete new list: items it does not name are removed. */
+export async function updateTemplate(db: Db, userId: number, templateId: number, name: string | null, items: ItemChange[] | null): Promise<boolean> {
+  return db.tx(async (tx) => {
+    if (!(await tx.get('SELECT 1 FROM template WHERE id = ? AND user_id = ?', [templateId, userId]))) return false;
+    if (name !== null) await tx.run('UPDATE template SET name = ? WHERE id = ?', [name, templateId]);
+    if (items === null) return true;
+    const gone = new Set((await tx.all('SELECT id FROM template_item WHERE template_id = ?', [templateId])).map((r) => r.id as number));
+    for (const { id, amount, food } of items) {
+      const copy = food && [food.food_id, food.unit, food.name, food.brand, toJson(food.per_100), toJson(food.extra || {})];
+      if (id === null) {
+        await tx.run('INSERT INTO template_item (template_id, amount, food_id, unit, name, brand, per_100, extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [templateId, amount, ...copy!]);
+        continue;
+      }
+      gone.delete(id);
+      await tx.run('UPDATE template_item SET amount = ? WHERE id = ? AND template_id = ?', [amount, id, templateId]);
+      if (copy) await tx.run('UPDATE template_item SET food_id = ?, unit = ?, name = ?, brand = ?, per_100 = ?, extra = ? WHERE id = ? AND template_id = ?', [...copy, id, templateId]);
+    }
+    // last, so that a new item never gets the id of one removed here
+    for (const id of gone) await tx.run('DELETE FROM template_item WHERE id = ?', [id]);
+    return true;
+  });
 }
 
 export async function deleteTemplate(db: Db, userId: number, templateId: number): Promise<boolean> {

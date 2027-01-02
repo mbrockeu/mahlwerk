@@ -1326,11 +1326,36 @@ class Store:
             rows = con.execute("SELECT * FROM template WHERE user_id = ? ORDER BY id DESC", (user_id,)).fetchall()
             return [self._template(con, r) for r in rows]
 
-    def rename_template(self, user_id: int, template_id: int, name: str) -> bool:
+    def update_template(self, user_id: int, template_id: int, name: str | None, items: list[dict] | None) -> bool:
+        """Change the name, the items or both, all or nothing. `items` is the complete new list of `{id, amount, food}`: items it does
+        not name are removed, `id` None is a new one, `food` None keeps the item's copy of the food."""
         with self._connect() as con:
-            return con.execute(
-                "UPDATE template SET name = ? WHERE id = ? AND user_id = ?", (name, template_id, user_id)
-            ).rowcount > 0
+            if con.execute("SELECT 1 FROM template WHERE id = ? AND user_id = ?", (template_id, user_id)).fetchone() is None:
+                return False
+            if name is not None:
+                con.execute("UPDATE template SET name = ? WHERE id = ?", (name, template_id))
+            if items is None:
+                return True
+            gone = {r["id"] for r in con.execute("SELECT id FROM template_item WHERE template_id = ?", (template_id,))}
+            for item in items:
+                food = item["food"]
+                copy = food and (food["food_id"], food["unit"], food["name"], food["brand"], _json(food["per_100"]), _json(food.get("extra") or {}))
+                if item["id"] is None:
+                    con.execute(
+                        "INSERT INTO template_item (template_id, amount, food_id, unit, name, brand, per_100, extra) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (template_id, item["amount"], *copy),
+                    )
+                    continue
+                gone.discard(item["id"])
+                con.execute("UPDATE template_item SET amount = ? WHERE id = ? AND template_id = ?", (item["amount"], item["id"], template_id))
+                if copy:
+                    con.execute(
+                        "UPDATE template_item SET food_id = ?, unit = ?, name = ?, brand = ?, per_100 = ?, extra = ? "
+                        "WHERE id = ? AND template_id = ?", (*copy, item["id"], template_id),
+                    )
+            # last, so that a new item never gets the id of one removed here
+            con.executemany("DELETE FROM template_item WHERE id = ?", [(i,) for i in gone])
+            return True
 
     def delete_template(self, user_id: int, template_id: int) -> bool:
         with self._connect() as con:

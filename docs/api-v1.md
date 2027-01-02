@@ -171,7 +171,7 @@ Day      { day:"YYYY-MM-DD", goal:Goal|null, kcal_goal:int|null (the goal that c
                                                     `names` in the order they were logged; `{}` without any }
 ImportBatch { id:int, kind:"yazio", created_at:int (unix seconds),
            counts:{ days, entries, product_entries, recipe_entries, quick_entries, foods, weights, water, activity_days, workouts:int, goal_set:bool } }
-Template { id, name, kcal:number, items:[{ name, brand, amount, unit, kcal:number|null }] }
+Template { id, name, kcal:number, items:[{ id, food_id:number|null, name, brand, amount, unit, kcal:number|null }] }
 Recipe   { id, food:Food, portions:number, total_weight:number|null,
            items:[{ food_id:int|null, name, brand, amount, unit, kcal:number|null }], kcal_per_portion:number|null }
 ```
@@ -225,7 +225,7 @@ Editing or deleting the food later does not change past days; deleting sets `foo
 | POST | `/api/v1/diary/{day}/copy` | `{from_day, meal?, to_meal?}` | `{entries:Entry[]}` (201) | see Copying and templates |
 | GET | `/api/v1/templates` | – | Template[] | this user's templates, newest first |
 | POST | `/api/v1/templates` | `{name, from:{day, meal}}` or `{name, items:[{food_id, amount}]}` | Template (201) | `from`: a logged meal of this user, 404 when it has no entries; `items`: 1–30 foods with amounts (amount > 0, ≤ 5000; unknown food → 404), the add sheet saves a favourite combo this way; exactly one of the two (else 422); name 1–80 characters |
-| PATCH | `/api/v1/templates/{id}` | `{name}` | Template | other users' templates → 404 |
+| PATCH | `/api/v1/templates/{id}` | `{name?, items?:[{id?, food_id?, amount}]}` | Template | the name, the items or both (neither → 422), all or nothing; `items` is the complete new list (1–500), see Copying and templates; an item `id` the template does not have → 409, unknown food → 404; other users' templates → 404 |
 | DELETE | `/api/v1/templates/{id}` | – | 204 | |
 | POST | `/api/v1/templates/{id}/apply` | `{day, meal, items?}` | `{entries:Entry[]}` (201) | `items`: only these items, by position in `Template.items` (0-based); unknown position or empty list → 422 |
 | GET | `/api/v1/recipes` | – | Recipe[] | all recipes of the household, most recently changed first |
@@ -394,7 +394,9 @@ A **template** is a named, per-user set of snapshots (`template`, `template_item
 after trimming, else `422`); `apply` logs all items (or those named in `items`) into a chosen day and meal and never looks at what is
 already there: each item states its `food_id`, so a client can compare first. The interface does: when a food of the template or combo is
 in the meal already, it asks whether to add only what is missing, take over the amounts, or add everything. Later changes to the foods or the
-diary do not touch a template. Templates of other users answer `404`, as does a meal without entries.
+diary do not touch a template. `PATCH` with `items` changes what is in it, without logging anything: an item that stays is named by its `id`
+(only the amount changes, the copy of the food is kept, also when the food is gone), `id` with `food_id` puts another food in its place,
+`food_id` alone adds one at the end, and items that are not named are removed. Templates of other users answer `404`, as does a meal without entries.
 
 ## Recipes
 

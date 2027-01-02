@@ -25,11 +25,21 @@ export const templateIn = z.preprocess(
     if ((b.from === null) === (b.items === null)) ctx.addIssue({ code: 'custom', message: 'Value error, give either `from` or `items`' });
   }),
 );
-export const templatePatch = z.object({ name: templateName });
+/** An item that stays is named by its `id` (with `food_id`: another food in its place), a new one by `food_id` alone. */
+const templateItemPatch = z.object({
+  id: nullish(pyInt()), food_id: nullish(pyInt()), amount: pyFloat().pipe(z.number().gt(0).max(5000)),
+}).superRefine((i, ctx) => {
+  if (i.id === null && i.food_id === null) ctx.addIssue({ code: 'custom', message: 'Value error, give `id`, `food_id` or both' });
+});
+export const templatePatch = z.object({
+  name: nullish(templateName), items: nullish(z.array(templateItemPatch).min(1).max(500)),
+}).superRefine((b, ctx) => {
+  if (b.name === null && b.items === null) ctx.addIssue({ code: 'custom', message: 'Value error, give `name`, `items` or both' });
+});
 /** `items`: only these of the template's items, by their position in `Template.items` (0-based); without it all of them. */
 export const templateApply = z.object({ day: z.string(), meal: mealSchema, items: nullish(z.array(pyInt()).min(1)) });
 
-export interface TemplateItem { food_id: number | null; name: string; brand: string | null; amount: number; unit: Unit; kcal: number | null }
+export interface TemplateItem { id: number; food_id: number | null; name: string; brand: string | null; amount: number; unit: Unit; kcal: number | null }
 export interface Template { id: number; name: string; kcal: number; items: TemplateItem[] }
 
 // --- recipes

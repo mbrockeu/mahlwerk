@@ -152,7 +152,8 @@ def test_template_from_a_meal_and_apply(client, food, banana):
     assert r.status_code == 201
     tpl = r.json()
     assert tpl["name"] == "Usual breakfast" and tpl["kcal"] == 208
-    assert tpl["items"] == [
+    assert [i.pop("id") for i in client.get("/api/v1/templates").json()[0]["items"]] == [i["id"] for i in tpl["items"]]
+    assert [{k: v for k, v in i.items() if k != "id"} for i in tpl["items"]] == [
         {"food_id": food["id"], "name": "Oats", "brand": "Acme", "amount": 50, "unit": "g", "kcal": 100},
         {"food_id": banana["id"], "name": "Banana", "brand": None, "amount": 120, "unit": "g", "kcal": 108},
     ]
@@ -213,6 +214,53 @@ def test_template_rename_delete_and_validation(client, food):
     assert tid not in [t["id"] for t in client.get("/api/v1/templates").json()]
 
 
+def test_template_items_can_be_changed(client, food, banana):
+    items = [{"food_id": food["id"], "amount": 50}, {"food_id": banana["id"], "amount": 120}]
+    tpl = client.post("/api/v1/templates", json={"name": "Two", "items": items}).json()
+    url = f"/api/v1/templates/{tpl['id']}"
+    oats, ban = (i["id"] for i in tpl["items"])
+    milk = client.post("/api/v1/foods", json={"name": "Milk", "unit": "ml", "per_100": {"kcal": 60}}).json()
+    short = lambda t: [(i["name"], i["amount"], i["unit"]) for i in t["items"]]
+
+    # amounts change, an item goes, one is added; the name stays; nothing is logged
+    r = client.patch(url, json={"items": [{"id": oats, "amount": 80}, {"food_id": milk["id"], "amount": 200}]})
+    assert r.status_code == 200 and r.json()["name"] == "Two" and r.json()["kcal"] == 280
+    assert short(r.json()) == [("Oats", 80, "g"), ("Milk", 200, "ml")]
+    assert r.json()["items"][0]["id"] == oats and r.json()["items"][1]["id"] not in (oats, ban)
+    assert client.get("/api/v1/templates").json() == [r.json()]
+    assert all(not m["entries"] for m in meals(client).values())
+
+    # another food in the place of the first, together with a new name
+    r = client.patch(url, json={"name": " Shake ", "items": [{"id": oats, "food_id": banana["id"], "amount": 100}, {"id": r.json()["items"][1]["id"], "amount": 200}]})
+    assert r.json()["name"] == "Shake" and short(r.json()) == [("Banana", 100, "g"), ("Milk", 200, "ml")]
+    assert r.json()["items"][0]["food_id"] == banana["id"]
+    applied = client.post(f"{url}/apply", json={"day": DAY, "meal": "snack"}).json()["entries"]
+    assert [(e["name"], e["amount"]) for e in applied] == [("Banana", 100), ("Milk", 200)]
+
+
+def test_template_item_keeps_its_copy_when_only_the_amount_changes(client, food):
+    tpl = client.post("/api/v1/templates", json={"name": "Oats", "items": [{"food_id": food["id"], "amount": 100}]}).json()
+    client.delete(f"/api/v1/foods/{food['id']}")
+    r = client.patch(f"/api/v1/templates/{tpl['id']}", json={"items": [{"id": tpl["items"][0]["id"], "amount": 50}]})
+    assert r.status_code == 200
+    assert r.json()["items"] == [{**tpl["items"][0], "food_id": None, "amount": 50, "kcal": 100}]
+
+
+def test_template_change_is_checked_and_changes_nothing_on_an_error(client, food, banana):
+    one = client.post("/api/v1/templates", json={"name": "One", "items": [{"food_id": food["id"], "amount": 50}]}).json()
+    other = client.post("/api/v1/templates", json={"name": "Other", "items": [{"food_id": banana["id"], "amount": 50}]}).json()
+    url, mine, foreign = f"/api/v1/templates/{one['id']}", one["items"][0]["id"], other["items"][0]["id"]
+    for body, status in [
+        ({}, 422), ({"name": None, "items": None}, 422), ({"items": []}, 422), ({"items": [{"amount": 5}]}, 422),
+        ({"items": [{"id": mine, "amount": 0}]}, 422), ({"items": [{"id": mine, "amount": 5001}]}, 422),
+        ({"name": "New", "items": [{"id": foreign, "amount": 5}]}, 409),
+        ({"name": "New", "items": [{"id": mine, "amount": 5}, {"id": mine, "amount": 6}]}, 409),
+        ({"name": "New", "items": [{"id": mine, "amount": 5}, {"food_id": 99999, "amount": 6}]}, 404),
+    ]:
+        assert client.patch(url, json=body).status_code == status, body
+    assert client.get("/api/v1/templates").json() == [other, one]
+
+
 def test_templates_belong_to_one_user(duo):
     ann, ben = duo
     f = ann.post("/api/v1/foods", json={"name": "Oats", "per_100": {"kcal": 200}}).json()
@@ -220,6 +268,7 @@ def test_templates_belong_to_one_user(duo):
     tid = ann.post("/api/v1/templates", json={"name": "Mine", "from": {"day": SRC, "meal": "lunch"}}).json()["id"]
     assert ben.get("/api/v1/templates").json() == []
     assert ben.patch(f"/api/v1/templates/{tid}", json={"name": "Stolen"}).status_code == 404
+    assert ben.patch(f"/api/v1/templates/{tid}", json={"items": [{"food_id": f["id"], "amount": 1}]}).status_code == 404
     assert ben.post(f"/api/v1/templates/{tid}/apply", json={"day": DAY, "meal": "lunch"}).status_code == 404
     assert ben.delete(f"/api/v1/templates/{tid}").status_code == 404
     # ben cannot build one from ann's entries either

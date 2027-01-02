@@ -399,7 +399,7 @@ let nextTemplateId = 1;
 const templates: { id: number; name: string; items: Entry[] }[] = [];
 const templateOut = (tpl: (typeof templates)[number]): Template => ({
   id: tpl.id, name: tpl.name, kcal: Math.round(tpl.items.reduce((s, e) => s + num(e.kcal), 0) * 10) / 10,
-  items: tpl.items.map((e) => ({ food_id: e.food_id, name: e.name ?? '?', brand: e.brand, amount: e.amount, unit: e.unit, kcal: e.kcal })),
+  items: tpl.items.map((e) => ({ id: e.id, food_id: e.food_id, name: e.name ?? '?', brand: e.brand, amount: e.amount, unit: e.unit, kcal: e.kcal })),
 });
 const addCopies = (day: string, source: Entry[], meal?: Meal): Entry[] => {
   const list = entries.get(day) ?? [];
@@ -1802,7 +1802,7 @@ export async function mockRequest(method: string, path: string, body?: unknown, 
     if (!source.length) throw new ApiError(404, 'that meal has no entries');
     const name = b.name.trim();
     if (!name || name.length > 80) throw new ApiError(422, 'name');
-    const tpl = { id: nextTemplateId++, name, items: clone(source) };
+    const tpl = { id: nextTemplateId++, name, items: source.map((e) => ({ ...clone(e), id: nextEntryId++ })) };
     templates.push(tpl);
     return templateOut(tpl);
   }
@@ -1810,9 +1810,24 @@ export async function mockRequest(method: string, path: string, body?: unknown, 
     const i = templates.findIndex((x) => x.id === Number(r?.[1]));
     if (i < 0) throw new ApiError(404, 'unknown template');
     if (method === 'DELETE') { templates.splice(i, 1); return undefined; }
-    const name = (body as { name: string }).name.trim();
-    if (!name || name.length > 80) throw new ApiError(422, 'name');
+    const b = body as { name?: string; items?: { id?: number; food_id?: number; amount: number }[] };
+    const name = (b.name ?? templates[i].name).trim();
+    if (!name || name.length > 80 || b.items?.length === 0) throw new ApiError(422, 'name or items');
+    const items = b.items?.map((it) => {
+      const old = templates[i].items.find((e) => e.id === it.id);
+      if (it.id != null && !old) throw new ApiError(409, 'the template has no such item (any more)');
+      if (it.food_id == null) {
+        const f = it.amount / (old as Entry).amount;
+        const by = (v: number | null) => (v == null ? null : Math.round(v * f * 10) / 10);
+        const e = old as Entry;
+        return { ...e, amount: it.amount, kcal: by(e.kcal), protein: by(e.protein), carbs: by(e.carbs), fat: by(e.fat) };
+      }
+      const food = foods.find((f) => f.id === it.food_id);
+      if (!food) throw new ApiError(404, 'unknown food');
+      return { ...makeEntry(food, 'breakfast', it.amount), id: old?.id ?? nextEntryId++ };
+    });
     templates[i].name = name;
+    if (items) templates[i].items = items;
     return templateOut(templates[i]);
   }
   if ((r = m(/^templates\/(\d+)\/apply$/)) && method === 'POST') {

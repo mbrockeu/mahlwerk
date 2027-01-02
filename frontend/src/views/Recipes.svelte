@@ -11,6 +11,7 @@
   import SearchField from '../components/SearchField.svelte';
   import Sheet from '../components/Sheet.svelte';
   import Suggestions from '../components/Suggestions.svelte';
+  import TemplateList from '../components/TemplateList.svelte';
   import WebRecipePane from '../components/WebRecipePane.svelte';
   import { api, ApiError } from '../lib/api';
   import { cookRun, onRunFinished, refreshRun } from '../lib/cookidooRun.svelte';
@@ -33,8 +34,18 @@
   // Groups sort the list: chips above it filter (the choice is in the address as ?group=<id> or ?group=none), a recipe of either kind can be in
   // several groups (the members are food ids). A long list (after "take over everything") shows 20 rows at a time, then "Show 20 more"; search, group filter and the count run over all recipes.
   // Taking over a recipe: the "Take over" menu in the head (a "+" menu with "New recipe" on a phone) opens the Cookidoo or the link dialog.
+  // Templates (a meal logged often, per person) have their place here too: the switch under the title, `?view=templates` in the address.
   interface Item { key: string; name: string; kcal: number | null; portions: number | null; recipe: Recipe | null; food: Food; gids: number[] }
   const PAGE = 20;
+  const VIEWS = [{ id: 'recipes', label: () => t('recipesTitle') }, { id: 'templates', label: () => t('tabTemplates') }] as const;
+  const shownView = $derived(router.query.get('view') === 'templates' ? 'templates' : 'recipes');
+  const showView = (id: string) => setQuery(id === 'templates' ? { view: 'templates' } : {});
+  function viewKey(event: KeyboardEvent) {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    const next = shownView === 'templates' ? 'recipes' : 'templates';
+    showView(next);
+    document.getElementById(`rtab-${next}`)?.focus();
+  }
   let recipes = $state<Recipe[] | null>(null);
   let taken = $state<Food[]>([]);
   let groups = $state<RecipeGroup[]>([]);
@@ -214,7 +225,7 @@
 <div class="page split">
   <div class="page-head">
     <h1>{t('recipesTitle')}</h1>
-    {#if !viewOnly()}<div class="actions">
+    {#if !viewOnly() && shownView === 'recipes'}<div class="actions">
       {#if phone.on && ways.length > 0}
         <ActionMenu tone="lime" icon="plus" aria={t('addMenu')} testid="add-menu"
           items={[{ key: 'new', label: t('addMenuNew'), icon: 'plus', onselect: () => openRecipe({ recipe: null }) }, ...ways]} />
@@ -231,6 +242,17 @@
     </div>{/if}
   </div>
 
+  <div class="views" role="tablist" aria-label={t('tplViewAria')}>
+    {#each VIEWS as v}
+      <button role="tab" id="rtab-{v.id}" aria-selected={shownView === v.id} aria-controls="rpanel" tabindex={shownView === v.id ? 0 : -1}
+        class:on={shownView === v.id} onclick={() => showView(v.id)} onkeydown={viewKey}>{v.label()}</button>
+    {/each}
+  </div>
+
+  <div role="tabpanel" id="rpanel" aria-labelledby="rtab-{shownView}">
+  {#if shownView === 'templates'}
+  <TemplateList />
+  {:else}
   <div class="cols" class:solo={items?.length === 0 && groups.length === 0}>
   <div class="list">
     {#if error}<p class="note warn">{error}</p>{/if}
@@ -322,6 +344,8 @@
     </aside>
   {/if}
   </div>
+  {/if}
+  </div>
 </div>
 
 {#if sheet}
@@ -368,6 +392,9 @@
 
 <style>
   .page-head .btn { min-height: 44px; padding: 0 16px; }
+  .views { display: flex; gap: 2px; padding: 4px; border-radius: 26px; background: var(--paper); max-width: 640px; }
+  .views button { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 22px; font-weight: 600; font-size: 14px; color: var(--quiet); }
+  .views button.on { background: var(--sel-bg); color: var(--sel-fg); }
   .actions { display: flex; gap: 8px; align-items: center; }
   .short { display: none; }
   @media (max-width: 699px), (max-width: 899px) and (max-height: 699px) { .long { display: none; } .short { display: inline; } }
