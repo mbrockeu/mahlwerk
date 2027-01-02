@@ -282,7 +282,7 @@
   }
 
   // came from the add sheet: closing (swipe down, ✕, a tap beside) goes back there, like a step back on a phone
-  const close = () => { if (req.back) backToAdd(); else ui.amount = null; };
+  const close = () => { if (req.take) req.take.onclose(); else if (req.back) backToAdd(); else ui.amount = null; };
   const failMsg = (err: unknown) => t('saveFailed', { reason: err instanceof ApiError ? err.status || err.message : 'error' });
 
   async function save() {
@@ -290,6 +290,11 @@
     saving = true;
     error = '';
     try {
+      if (req.take) {
+        if (food) await ensureFood();
+        req.take.run(toBooked(amount as number), food);
+        return;
+      }
       if (entry) {
         await api.patchEntry(entry.id, { amount: toBooked(amount as number), meal });
         toast(t('changed'));
@@ -329,21 +334,21 @@
   }
 </script>
 
-<Sheet title={entry || replace ? t('amountEdit') : t('amount')} onclose={close} onback={req.back ? backToAdd : undefined} label={title}>
+<Sheet title={(entry || replace) && !req.take ? t('amountEdit') : t('amount')} onclose={close} onback={req.back ? backToAdd : undefined} label={title}>
   <div class="who">
     <h3>{title}</h3>
     <p class="note">{[brand, p100.kcal != null ? t(byPortion ? 'perPortionShort' : 'per100Short', { kcal: fmt(p100.kcal, 0), unit }) : null].filter(Boolean).join(' · ')}</p>
     {#if replace}<p class="note">{t('swapNote', { name: replace.name ?? '?' })}</p>{/if}
   </div>
   {#if entry}
-    <button class="btn quiet-btn swap" onclick={() => openSwap(entry, req.day)} disabled={saving}>{t('swapOpen')}</button>
+    <button class="btn quiet-btn swap" onclick={() => (req.take ? req.take.onswap?.() : openSwap(entry, req.day))} disabled={saving}>{t('swapOpen')}</button>
   {/if}
 
-  <div class="meals" role="group" aria-label={t('meal')}>
+  {#if !req.take}<div class="meals" role="group" aria-label={t('meal')}>
     {#each MEALS as m}
       <button class="chip" class:on={meal === m} aria-pressed={meal === m} onclick={() => (meal = m)}>{t(m)}</button>
     {/each}
-  </div>
+  </div>{/if}
 
   {#if piece || spoons}
     <div class="unitrow" role="group" aria-label={t('pieceToggle')}>
@@ -450,7 +455,7 @@
   {/if}
 
   {#if p100.kcal == null}<p class="note warn">{t('noEnergy')}</p>{/if}
-  {#if entry}
+  {#if entry && !req.take}
     <button class="btn danger" onclick={remove} disabled={saving}>{confirming ? t('confirmDelete') : t('deleteEntry')}</button>
   {/if}
   {#snippet footer()}
@@ -460,7 +465,7 @@
         <span class="big display">{kcal == null ? '–' : fmt(Math.round(kcal))}<span class="mono unit"> kcal</span></span>
         <span class="macros mono">{#each [['protein', p100.protein], ['carbs', p100.carbs], ['fat', p100.fat]] as const as [k, v]}<span><i class="dot {k}" aria-hidden="true"></i><span class="sr-only">{t(k)} </span>{calc(v) == null ? '–' : fmt(calc(v) as number, 0)}</span>{/each}<span>g</span></span>
       </div>
-      <button class="btn primary" onclick={save} disabled={saving}>{entry ? t('saveChange') : replace ? t('swapSave') : t('saveToDiary')}</button>
+      <button class="btn primary" onclick={save} disabled={saving}>{req.take ? t('tplTake') : entry ? t('saveChange') : replace ? t('swapSave') : t('saveToDiary')}</button>
     </div>
   {/snippet}
 </Sheet>

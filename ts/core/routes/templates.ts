@@ -9,8 +9,10 @@ import { emitEntries, entriesOut, foodCopy, parseDay, snapshot } from './diary.t
 
 export function templateOut(row: TemplateRow): Template {
   const items = row.items.map((item) => {
-    const kcal = scale(item.per_100, item.amount).kcal;
-    return { id: item.id, food_id: item.food_id, name: item.name, brand: item.brand, amount: item.amount, unit: item.unit, kcal: kcal === null ? null : r1(kcal) };
+    const n = scale(item.per_100, item.amount);
+    const v = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => (n[k] === null ? null : r1(n[k]));
+    return { id: item.id, food_id: item.food_id, name: item.name, brand: item.brand, amount: item.amount, unit: item.unit,
+      kcal: v('kcal'), protein: v('protein'), carbs: v('carbs'), fat: v('fat') };
   });
   return { id: row.id, name: row.name, kcal: r1(pySum(items.map((i) => i.kcal ?? 0))), items };
 }

@@ -636,7 +636,7 @@ export interface FoodDetail extends Omit<FoodStat, 'share' | 'avg_amount'> {
   usual_amounts: { amount: number; times: number }[];
 }
 
-interface TemplateItem {
+export interface TemplateItem {
   id: number;
   food_id: number | null;
   name: string;
@@ -644,6 +644,9 @@ interface TemplateItem {
   amount: number;
   unit: 'g' | 'ml';
   kcal: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
 }
 
 /** An item of a changed template: `id` for one that stays, with `food_id` another food in its place, `food_id` alone for a new one. */

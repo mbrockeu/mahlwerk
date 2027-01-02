@@ -21,6 +21,8 @@ export interface AmountRequest {
   back?: AddState;
   /** A diary entry that gets this food instead of its own (the nuts the photo saw become the scanned product). */
   replace?: Entry;
+  /** The amount is not for the diary (an item of a template): it is handed over, nothing is logged, and there is no meal to choose. */
+  take?: { run: (amount: number, food?: Food) => void; onclose: () => void; onswap?: () => void };
 }
 export interface AddState { meal: Meal; day: string; tab: AddTab; query?: string; replace?: Entry; photo?: boolean }
 export interface EditorRequest {

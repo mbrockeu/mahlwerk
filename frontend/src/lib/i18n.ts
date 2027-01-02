@@ -204,8 +204,8 @@ const en = {
   templateNameTaken: 'You already have a template with this name. You can still save it.',
   // what is in a template (TemplateEditor, the templates on the recipes page)
   tplViewAria: 'Recipes or templates', tplEdit: 'Edit template', tplEditItems: 'Edit contents', tplAdd: 'Add food', tplTotal: 'Total', tplDelete: 'Delete template',
-  tplSwapAria: 'Swap {name}', tplPortions: 'portions', tplNeedItem: 'A template needs at least one food.',
-  tplBadAmount: 'Check the amount of {name}: more than 0, at most {max}.', tplStale: 'The template was changed somewhere else in the meantime. Close it and open it again.',
+  tplTake: 'Take over', tplItemAria: '{name}, {amount}, {kcal} kcal: change the amount', tplNeedItem: 'A template needs at least one food.',
+  tplStale: 'The template was changed somewhere else in the meantime. Close it and open it again.',
   tplHint: 'This only changes the template. Your diary stays as it is.', tplListHint: 'Tap a template to change what is in it. To log one, use "Add" in the diary.', voNoTemplates: 'No templates yet',
   // a template or combo whose foods are in the meal already (MergeAsk)
   mergeTitle: 'Already in {meal}', mergeText: 'Some foods of “{name}” are in this meal already:', mergeLine: 'In the meal: {now} · would add: {then}',
@@ -1036,8 +1036,8 @@ const de: Record<Key, string> = {
   templateNameTaken: 'Eine Vorlage mit diesem Namen gibt es schon. Speichern geht trotzdem.',
   // Inhalt einer Vorlage (TemplateEditor, Vorlagen auf der Rezepte-Seite)
   tplViewAria: 'Rezepte oder Vorlagen', tplEdit: 'Vorlage bearbeiten', tplEditItems: 'Inhalt bearbeiten', tplAdd: 'Lebensmittel hinzufügen', tplTotal: 'Gesamt', tplDelete: 'Vorlage löschen',
-  tplSwapAria: '{name} austauschen', tplPortions: 'Portionen', tplNeedItem: 'Eine Vorlage braucht mindestens ein Lebensmittel.',
-  tplBadAmount: 'Prüfe die Menge von {name}: mehr als 0, höchstens {max}.', tplStale: 'Die Vorlage wurde inzwischen an anderer Stelle geändert. Schließe sie und öffne sie neu.',
+  tplTake: 'Übernehmen', tplItemAria: '{name}, {amount}, {kcal} kcal: Menge ändern', tplNeedItem: 'Eine Vorlage braucht mindestens ein Lebensmittel.',
+  tplStale: 'Die Vorlage wurde inzwischen an anderer Stelle geändert. Schließe sie und öffne sie neu.',
   tplHint: 'Das ändert nur die Vorlage. Dein Tagebuch bleibt, wie es ist.', tplListHint: 'Tippe auf eine Vorlage, um ihren Inhalt zu ändern. Eintragen kannst du sie im Tagebuch über „Hinzufügen“.', voNoTemplates: 'Noch keine Vorlagen',
   // Vorlage oder Kombi, deren Lebensmittel schon in der Mahlzeit stehen (MergeAsk)
   mergeTitle: 'Schon eingetragen: {meal}', mergeText: 'Ein Teil von „{name}“ steht schon in dieser Mahlzeit:', mergeLine: 'Eingetragen: {now} · neu wären: {then}',

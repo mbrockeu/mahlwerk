@@ -154,8 +154,8 @@ def test_template_from_a_meal_and_apply(client, food, banana):
     assert tpl["name"] == "Usual breakfast" and tpl["kcal"] == 208
     assert [i.pop("id") for i in client.get("/api/v1/templates").json()[0]["items"]] == [i["id"] for i in tpl["items"]]
     assert [{k: v for k, v in i.items() if k != "id"} for i in tpl["items"]] == [
-        {"food_id": food["id"], "name": "Oats", "brand": "Acme", "amount": 50, "unit": "g", "kcal": 100},
-        {"food_id": banana["id"], "name": "Banana", "brand": None, "amount": 120, "unit": "g", "kcal": 108},
+        {"food_id": food["id"], "name": "Oats", "brand": "Acme", "amount": 50, "unit": "g", "kcal": 100, "protein": 5, "carbs": 15, "fat": 2},
+        {"food_id": banana["id"], "name": "Banana", "brand": None, "amount": 120, "unit": "g", "kcal": 108, "protein": None, "carbs": 24, "fat": None},
     ]
     assert client.get("/api/v1/templates").json() == [tpl]
 
@@ -243,7 +243,7 @@ def test_template_item_keeps_its_copy_when_only_the_amount_changes(client, food)
     client.delete(f"/api/v1/foods/{food['id']}")
     r = client.patch(f"/api/v1/templates/{tpl['id']}", json={"items": [{"id": tpl["items"][0]["id"], "amount": 50}]})
     assert r.status_code == 200
-    assert r.json()["items"] == [{**tpl["items"][0], "food_id": None, "amount": 50, "kcal": 100}]
+    assert r.json()["items"] == [{**tpl["items"][0], "food_id": None, "amount": 50, "kcal": 100, "protein": 5, "carbs": 15, "fat": 2}]
 
 
 def test_template_change_is_checked_and_changes_nothing_on_an_error(client, food, banana):

@@ -171,7 +171,7 @@ Day      { day:"YYYY-MM-DD", goal:Goal|null, kcal_goal:int|null (the goal that c
                                                     `names` in the order they were logged; `{}` without any }
 ImportBatch { id:int, kind:"yazio", created_at:int (unix seconds),
            counts:{ days, entries, product_entries, recipe_entries, quick_entries, foods, weights, water, activity_days, workouts:int, goal_set:bool } }
-Template { id, name, kcal:number, items:[{ id, food_id:number|null, name, brand, amount, unit, kcal:number|null }] }
+Template { id, name, kcal:number, items:[{ id, food_id:number|null, name, brand, amount, unit, kcal, protein, carbs, fat }] }   // like an entry: for the amount, number|null
 Recipe   { id, food:Food, portions:number, total_weight:number|null,
            items:[{ food_id:int|null, name, brand, amount, unit, kcal:number|null }], kcal_per_portion:number|null }
 ```

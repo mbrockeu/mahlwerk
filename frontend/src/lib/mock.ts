@@ -399,7 +399,7 @@ let nextTemplateId = 1;
 const templates: { id: number; name: string; items: Entry[] }[] = [];
 const templateOut = (tpl: (typeof templates)[number]): Template => ({
   id: tpl.id, name: tpl.name, kcal: Math.round(tpl.items.reduce((s, e) => s + num(e.kcal), 0) * 10) / 10,
-  items: tpl.items.map((e) => ({ id: e.id, food_id: e.food_id, name: e.name ?? '?', brand: e.brand, amount: e.amount, unit: e.unit, kcal: e.kcal })),
+  items: tpl.items.map((e) => ({ id: e.id, food_id: e.food_id, name: e.name ?? '?', brand: e.brand, amount: e.amount, unit: e.unit, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat })),
 });
 const addCopies = (day: string, source: Entry[], meal?: Meal): Entry[] => {
   const list = entries.get(day) ?? [];

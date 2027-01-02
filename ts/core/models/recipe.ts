@@ -39,7 +39,9 @@ export const templatePatch = z.object({
 /** `items`: only these of the template's items, by their position in `Template.items` (0-based); without it all of them. */
 export const templateApply = z.object({ day: z.string(), meal: mealSchema, items: nullish(z.array(pyInt()).min(1)) });
 
-export interface TemplateItem { id: number; food_id: number | null; name: string; brand: string | null; amount: number; unit: Unit; kcal: number | null }
+export interface TemplateItem {
+  id: number; food_id: number | null; name: string; brand: string | null; amount: number; unit: Unit; kcal: number | null; protein: number | null; carbs: number | null; fat: number | null
+}
 export interface Template { id: number; name: string; kcal: number; items: TemplateItem[] }
 
 // --- recipes

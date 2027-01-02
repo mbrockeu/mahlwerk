@@ -15,10 +15,10 @@ router = APIRouter(prefix="/api/v1", dependencies=[Depends(current_user)])
 def template_out(row: dict) -> Template:
     items = []
     for item in row["items"]:
-        kcal = scale(item["per_100"], item["amount"])["kcal"]
+        n = scale(item["per_100"], item["amount"])
         items.append({
             "id": item["id"], "food_id": item["food_id"], "name": item["name"], "brand": item["brand"], "amount": item["amount"], "unit": item["unit"],
-            "kcal": None if kcal is None else r1(kcal),
+            **{k: None if n[k] is None else r1(n[k]) for k in ("kcal", "protein", "carbs", "fat")},
         })
     return Template(id=row["id"], name=row["name"], kcal=r1(sum(i["kcal"] or 0 for i in items)), items=items)
 

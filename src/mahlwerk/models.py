@@ -1011,6 +1011,9 @@ class TemplateItem(BaseModel):
     amount: float
     unit: Unit
     kcal: float | None
+    protein: float | None
+    carbs: float | None
+    fat: float | None
 
 
 class Template(BaseModel):

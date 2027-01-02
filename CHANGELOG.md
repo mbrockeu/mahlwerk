@@ -6,8 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-- **What is in a template can be changed**: amounts, swapping, removing and adding foods, without logging anything. Templates have a place on the
-  recipes page, and "Edit contents" is in the options of a template in the add sheet (`TemplateItem.id`, `items` in
+- **What is in a template can be changed**: amounts, swapping, removing and adding foods, without logging anything. Amounts are set in the
+  dialog of the diary (pieces, spoons, portions, g). Templates have a place on the
+  recipes page, and "Edit contents" is in the options of a template in the add sheet (`id`, `protein`, `carbs` and `fat` in `TemplateItem`, `items` in
   `PATCH /api/v1/templates/{id}`).
 - **Templates and combos notice what is in the meal already** and ask: add only what is missing, take over the amounts, or add everything
   on top. Undo brings back the earlier state. A template name that exists gets a hint (`TemplateItem.food_id`, `items` in

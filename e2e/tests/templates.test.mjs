@@ -95,7 +95,8 @@ test('a template name that exists gets a hint and can still be saved', async () 
 test('what is in a template can be changed on the recipes page, without logging anything', async () => {
   const mk = (name, more = {}) => api('POST', 'foods', { name, per_100: { kcal: 100, protein: 5, carbs: 20, fat: 5 }, ...more });
   const [oats, milk] = [await mk('Edit Oats'), await mk('Edit Milk', { unit: 'ml' })];
-  await mk('Edit Banana');
+  const banana = await mk('Edit Banana');
+  await api('PUT', `foods/${banana.id}/piece`, { label: 'Piece', grams: 120 });
   await mk('Edit Honey');
   const made = await api('POST', 'templates', { name: 'Porridge', items: [{ food_id: oats.id, amount: 50.123 }, { food_id: milk.id, amount: 200 }, { food_id: oats.id, amount: 30 }] });
   const stored = async () => { const tpl = (await api('GET', 'templates')).find((x) => x.id === made.id); return tpl && [tpl.name, ...tpl.items.map((i) => `${i.name} ${i.amount}`)]; };
@@ -108,28 +109,46 @@ test('what is in a template can be changed on the recipes page, without logging 
     const sheet = page.getByRole('dialog', { name: 'Edit template' });
     const picker = (title) => page.getByRole('dialog', { name: title });
 
+    const amount = page.getByRole('dialog', { name: /^Edit (Oats|Milk|Banana|Honey)$/ }); // the amount dialog of the diary, named by the food
+    const item = (re) => sheet.getByRole('button', { name: re });
+
     // cancel changes nothing
-    await sheet.getByLabel('Amount of Edit Milk (ml)').fill('1');
+    await item(/^Edit Milk, 200 ml/).click();
+    assert.equal(await amount.getByRole('button', { name: 'Breakfast' }).count(), 0); // no meal to choose
+    await amount.getByLabel('Amount (ml)').fill('1');
+    await amount.getByRole('button', { name: 'Take over' }).click();
+    await expect(item(/^Edit Milk, 1 ml/)).toBeVisible();
     await sheet.getByRole('button', { name: 'Cancel' }).click();
     assert.deepEqual(await stored(), ['Porridge', 'Edit Oats 50.123', 'Edit Milk 200', 'Edit Oats 30']);
 
     await page.getByRole('button', { name: /^Porridge/ }).click();
-    await sheet.getByLabel('Amount of Edit Milk (ml)').fill('0');
-    await sheet.getByRole('button', { name: 'Save' }).click();
-    await expect(sheet.getByText('Check the amount of Edit Milk', { exact: false })).toBeVisible();
-    await sheet.getByLabel('Amount of Edit Milk (ml)').fill('250');
+    await item(/^Edit Milk, 200 ml/).click();
+    await amount.getByLabel('Amount (ml)').fill('250');
+    await amount.getByRole('button', { name: 'Take over' }).click();
     await sheet.getByRole('button', { name: 'Remove Edit Oats' }).nth(1).click();
-    await sheet.getByRole('button', { name: 'Swap Edit Oats' }).click(); // the same unit: the amount stays
+    // another food: from the amount dialog, as in the diary; it keeps the amount, here counted in pieces
+    await item(/^Edit Oats, /).click();
+    await amount.getByRole('button', { name: 'Other food' }).click();
     await picker('Swap food').getByRole('searchbox').fill('Edit Banana');
     await picker('Swap food').getByRole('button', { name: /^Edit Banana/ }).click();
+    await expect(amount.getByText('Replaces: Edit Oats')).toBeVisible();
+    await amount.getByRole('button', { name: 'Piece', exact: true }).click();
+    await amount.getByLabel(/^Count/).fill('1.5');
+    await amount.getByRole('button', { name: 'Take over' }).click();
+    await expect(item(/^Edit Banana, 1.5 × Piece \(180 g\), 180 kcal/)).toBeVisible();
+    // closing the amount of a new food leads back to the search
     await sheet.getByRole('button', { name: 'Add food' }).click();
     await picker('Add food').getByRole('searchbox').fill('Edit Honey');
     await picker('Add food').getByRole('button', { name: /^Edit Honey/ }).click();
-    await sheet.getByLabel('Amount of Edit Honey (g)').fill('10');
+    await amount.getByRole('button', { name: 'Close' }).click();
+    await picker('Add food').getByRole('button', { name: /^Edit Honey/ }).click();
+    await amount.getByLabel('Amount (g)').fill('10');
+    await amount.getByRole('button', { name: 'Take over' }).click();
+    await expect(picker('Add food')).toHaveCount(0);
     await sheet.getByLabel('Template name').fill('Porridge deluxe');
     await sheet.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('button', { name: /^Porridge deluxe/ })).toBeVisible();
-    assert.deepEqual(await stored(), ['Porridge deluxe', 'Edit Banana 50.12', 'Edit Milk 250', 'Edit Honey 10']);
+    assert.deepEqual(await stored(), ['Porridge deluxe', 'Edit Banana 180', 'Edit Milk 250', 'Edit Honey 10']);
 
     // the same from the add sheet; an untouched amount stays exactly as it was
     const add = await open(page, 'Templates');
@@ -139,7 +158,7 @@ test('what is in a template can be changed on the recipes page, without logging 
     await sheet.getByRole('button', { name: 'Save' }).click();
     await expect(sheet).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Templates' })).toBeVisible(); // back in the add sheet
-    assert.deepEqual(await stored(), ['Porridge deluxe', 'Edit Banana 50.12', 'Edit Milk 250']);
+    assert.deepEqual(await stored(), ['Porridge deluxe', 'Edit Banana 180', 'Edit Milk 250']);
     assert.deepEqual(await now(), before);
 
     // view only: the same list to look at, nothing to change (the app's own diary has no such switch)
