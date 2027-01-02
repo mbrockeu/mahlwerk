@@ -26,9 +26,10 @@ export const templateIn = z.preprocess(
   }),
 );
 export const templatePatch = z.object({ name: templateName });
-export const templateApply = z.object({ day: z.string(), meal: mealSchema });
+/** `items`: only these of the template's items, by their position in `Template.items` (0-based); without it all of them. */
+export const templateApply = z.object({ day: z.string(), meal: mealSchema, items: nullish(z.array(pyInt()).min(1)) });
 
-export interface TemplateItem { name: string; brand: string | null; amount: number; unit: Unit; kcal: number | null }
+export interface TemplateItem { food_id: number | null; name: string; brand: string | null; amount: number; unit: Unit; kcal: number | null }
 export interface Template { id: number; name: string; kcal: number; items: TemplateItem[] }
 
 // --- recipes

@@ -980,9 +980,11 @@ class TemplatePatch(BaseModel):
 class TemplateApply(BaseModel):
     day: str
     meal: Meal
+    items: list[int] | None = Field(None, min_length=1, description="only these items, by position in `Template.items` (0-based)")
 
 
 class TemplateItem(BaseModel):
+    food_id: int | None
     name: str
     brand: str | None
     amount: float

@@ -10,7 +10,7 @@ import { emitEntries, entriesOut, foodCopy, parseDay, snapshot } from './diary.t
 export function templateOut(row: TemplateRow): Template {
   const items = row.items.map((item) => {
     const kcal = scale(item.per_100, item.amount).kcal;
-    return { name: item.name, brand: item.brand, amount: item.amount, unit: item.unit, kcal: kcal === null ? null : r1(kcal) };
+    return { food_id: item.food_id, name: item.name, brand: item.brand, amount: item.amount, unit: item.unit, kcal: kcal === null ? null : r1(kcal) };
   });
   return { id: row.id, name: row.name, kcal: r1(pySum(items.map((i) => i.kcal ?? 0))), items };
 }
@@ -63,9 +63,12 @@ export const routes: Route[] = [
     const body = parse(templateApply, req.body);
     parseDay(body.day);
     const row = await own(req, templateId);
+    const wanted = body.items && new Set(body.items);
+    if (wanted && [...wanted].some((i) => !(i in row.items))) throw new HttpError(422, 'the template has no such item');
+    const items = wanted ? row.items.filter((_, i) => wanted.has(i)) : row.items;
     const { db } = req.ctx;
     const uid = req.user!.id;
-    const ids = await addEntries(db, uid, body.day, row.items.map((i) => snapshot(i as any, body.meal)));
+    const ids = await addEntries(db, uid, body.day, items.map((i) => snapshot(i as any, body.meal)));
     const added = await getEntries(db, uid, ids);
     await emitEntries(req, added);
     return entriesOut(added);

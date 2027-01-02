@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api, ApiError } from '../lib/api';
   import { fmt, t } from '../lib/i18n';
+  import { mergePlan, nameTaken, overlaps, runMerge, type MergeMode } from '../lib/merge';
   import { isPortionFood, PORTION_GRAMS, portionsText } from '../lib/portion';
   import { changed, closeAdd, loadMe, loadVision, openAmount, openEditor, toast, ui, visionReady, type AddTab } from '../lib/store.svelte';
   import { MEALS, type Combo, type Entry, type Food, type Meal, type RecentFood, type Template } from '../lib/types';
@@ -10,6 +11,7 @@
   import SearchField from './SearchField.svelte';
   import ComboPick from './ComboPick.svelte';
   import CookidooPane from './CookidooPane.svelte';
+  import MergeAsk from './MergeAsk.svelte';
   import MealPhoto from './MealPhoto.svelte';
   import ScanPane from './ScanPane.svelte';
   import Sheet from './Sheet.svelte';
@@ -93,17 +95,34 @@
   const pick = (food: Food, lastAmount?: number) => openAmount({ food, meal, day, lastAmount });
   const newProduct = () => openEditor({ food: null, onSaved: (food) => openAmount({ food, meal, day }) });
 
-  async function applyTemplate(template: Template) {
+  // foods of the template are in the meal already: ask first (MergeAsk). Another meal picked meanwhile is another question.
+  let asking = $state<{ template: Template; entries: Entry[]; meal: Meal } | null>(null);
+  $effect(() => { if (asking && asking.meal !== meal) { asking = null; templateError = ''; } });
+
+  async function applyTemplate(template: Template, mode?: MergeMode) {
     if (applying) return;
     applying = true;
+    templateError = '';
+    const into = meal;
     try {
-      const { entries } = await api.applyTemplate(template.id, { day, meal });
+      // without an answer yet: look at the meal as it is now
+      const entries = mode && asking ? asking.entries : (await api.day(day)).meals[into].entries;
+      if (!mode && overlaps(template.items, entries).length) {
+        if (meal === into) asking = { template, entries, meal: into };
+        return;
+      }
+      const undo = await runMerge(mergePlan(template.items, entries, mode ?? 'all'), {
+        add: async (items) => (await api.applyTemplate(template.id, { day, meal: into, ...(items.length < template.items.length ? { items } : {}) })).entries,
+        setAmount: (id, amount) => api.patchEntry(id, { amount }),
+        remove: api.deleteEntry,
+        restore: (e) => (e.food_id == null ? Promise.resolve() : api.addEntry(day, { food_id: e.food_id, meal: into, amount: e.amount })),
+      });
       closeAdd();
       changed();
       toast(t('templateAdded', { name: template.name }), {
         label: t('undo'),
         run: async () => {
-          await Promise.allSettled(entries.map((e) => api.deleteEntry(e.id)));
+          await undo();
           changed();
           toast(t('undone'));
         },
@@ -203,6 +222,10 @@
     <MealPhoto {meal} {day} onback={() => (photo = false)} />
   {:else if combo}
     <ComboPick {combo} {meal} {day} onback={() => (combo = null)} />
+  {:else if asking}
+    {@const ask = asking}
+    <MergeAsk name={ask.template.name} items={ask.template.items} entries={ask.entries} meal={ask.meal} busy={applying} error={templateError}
+      onpick={(mode) => applyTemplate(ask.template, mode)} onback={() => { asking = null; templateError = ''; }} />
   {:else}
   <div class="tabs" class:five={tabs.length > 4} role="tablist">
     {#each tabs as item, i}
@@ -291,6 +314,7 @@
                   <label class="field"><span>{t('templateName')}</span>
                     <input bind:value={renameText} maxlength="80" autocomplete="off" />
                   </label>
+                  {#if nameTaken(renameText, templates, template.id)}<p class="note" role="status">{t('templateNameTaken')}</p>{/if}
                   <div class="menubtns">
                     <button class="btn primary">{t('rename')}</button>
                     <button type="button" class="btn danger" onclick={() => removeTemplate(template)}>{confirmingDelete ? t('confirmDeleteTemplate') : t('delete')}</button>

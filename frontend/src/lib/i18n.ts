@@ -201,6 +201,12 @@ const en = {
   templateAdded: 'Added: {name}', templateOptions: 'Options for {name}', rename: 'Rename', templateRenamed: 'Template renamed',
   templateDeleted: 'Template deleted', confirmDeleteTemplate: 'Really delete?',
   templateNameBad: 'Enter a name (up to 80 characters).',
+  templateNameTaken: 'You already have a template with this name. You can still save it.',
+  // a template or combo whose foods are in the meal already (MergeAsk)
+  mergeTitle: 'Already in {meal}', mergeText: 'Some foods of “{name}” are in this meal already:', mergeLine: 'In the meal: {now} · would add: {then}',
+  mergeMissing: 'Add only what is missing', mergeMissingSub: 'Adds: {names}',
+  mergeAmounts: 'Take over the amounts', mergeAmountsSub: 'The amounts above replace those in the meal', mergeAmountsSubMore: 'Replaces the amounts above and adds what is missing',
+  mergeAll: 'Add everything on top', mergeAllSub: 'For example for a second helping', mergeNothing: 'Everything is there already, in the same amounts.',
 
   // recipes
   newRecipe: 'New recipe', recipeBadge: 'Recipe',
@@ -1022,6 +1028,12 @@ const de: Record<Key, string> = {
   templateAdded: 'Hinzugefügt: {name}', templateOptions: 'Optionen für {name}', rename: 'Umbenennen', templateRenamed: 'Vorlage umbenannt',
   templateDeleted: 'Vorlage gelöscht', confirmDeleteTemplate: 'Wirklich löschen?',
   templateNameBad: 'Gib einen Namen ein (höchstens 80 Zeichen).',
+  templateNameTaken: 'Eine Vorlage mit diesem Namen gibt es schon. Speichern geht trotzdem.',
+  // Vorlage oder Kombi, deren Lebensmittel schon in der Mahlzeit stehen (MergeAsk)
+  mergeTitle: 'Schon eingetragen: {meal}', mergeText: 'Ein Teil von „{name}“ steht schon in dieser Mahlzeit:', mergeLine: 'Eingetragen: {now} · neu wären: {then}',
+  mergeMissing: 'Nur Fehlendes ergänzen', mergeMissingSub: 'Kommt dazu: {names}',
+  mergeAmounts: 'Mengen übernehmen', mergeAmountsSub: 'Ersetzt die eingetragenen Mengen', mergeAmountsSubMore: 'Ersetzt die eingetragenen Mengen und ergänzt Fehlendes',
+  mergeAll: 'Alles zusätzlich eintragen', mergeAllSub: 'Zum Beispiel für eine zweite Portion', mergeNothing: 'Es ist schon alles da, in denselben Mengen.',
 
   // recipes
   newRecipe: 'Neues Rezept', recipeBadge: 'Rezept',

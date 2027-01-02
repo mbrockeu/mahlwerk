@@ -186,7 +186,7 @@ export const api = {
   createTemplateFromFoods: (name: string, items: { food_id: number; amount: number }[]) => request<Template>('POST', 'templates', { name, items }),
   renameTemplate: (id: number, name: string) => request<Template>('PATCH', `templates/${id}`, { name }),
   deleteTemplate: (id: number) => request<void>('DELETE', `templates/${id}`),
-  applyTemplate: (id: number, to: { day: string; meal: Meal }) => request<{ entries: Entry[] }>('POST', `templates/${id}/apply`, to),
+  applyTemplate: (id: number, to: { day: string; meal: Meal; items?: number[] }) => request<{ entries: Entry[] }>('POST', `templates/${id}/apply`, to),
 
   /** Reads a pasted ingredient list (nothing is stored): amounts, grams and the foods that may be meant. */
   matchIngredients: (text: string, recent = false) => request<IngredientMatches>('POST', 'recipes/ingredients/match', { text, recent }),

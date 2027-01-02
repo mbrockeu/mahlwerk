@@ -17,7 +17,7 @@ def template_out(row: dict) -> Template:
     for item in row["items"]:
         kcal = scale(item["per_100"], item["amount"])["kcal"]
         items.append({
-            "name": item["name"], "brand": item["brand"], "amount": item["amount"], "unit": item["unit"],
+            "food_id": item["food_id"], "name": item["name"], "brand": item["brand"], "amount": item["amount"], "unit": item["unit"],
             "kcal": None if kcal is None else r1(kcal),
         })
     return Template(id=row["id"], name=row["name"], kcal=r1(sum(i["kcal"] or 0 for i in items)), items=items)
@@ -74,6 +74,12 @@ def apply_template(
 ) -> Entries:
     parse_day(body.day)
     row = _own(store, user["id"], template_id)
-    ids = store.add_entries(user["id"], body.day, [snapshot(i, body.meal) for i in row["items"]])
+    items = row["items"]
+    if body.items is not None:
+        wanted = set(body.items)
+        if any(not 0 <= i < len(items) for i in wanted):
+            raise HTTPException(422, "the template has no such item")
+        items = [item for i, item in enumerate(items) if i in wanted]
+    ids = store.add_entries(user["id"], body.day, [snapshot(i, body.meal) for i in items])
     emit_entries(request, store, user, [store.get_entry(user["id"], i) for i in ids])
     return entries_out(store, user["id"], ids)

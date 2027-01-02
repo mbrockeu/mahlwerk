@@ -153,8 +153,8 @@ def test_template_from_a_meal_and_apply(client, food, banana):
     tpl = r.json()
     assert tpl["name"] == "Usual breakfast" and tpl["kcal"] == 208
     assert tpl["items"] == [
-        {"name": "Oats", "brand": "Acme", "amount": 50, "unit": "g", "kcal": 100},
-        {"name": "Banana", "brand": None, "amount": 120, "unit": "g", "kcal": 108},
+        {"food_id": food["id"], "name": "Oats", "brand": "Acme", "amount": 50, "unit": "g", "kcal": 100},
+        {"food_id": banana["id"], "name": "Banana", "brand": None, "amount": 120, "unit": "g", "kcal": 108},
     ]
     assert client.get("/api/v1/templates").json() == [tpl]
 
@@ -165,6 +165,17 @@ def test_template_from_a_meal_and_apply(client, food, banana):
     assert meals(client)["snack"]["kcal"] == 208
     again = client.post(f"/api/v1/templates/{tpl['id']}/apply", json={"day": DAY, "meal": "snack"})
     assert again.status_code == 201 and meals(client)["snack"]["kcal"] == 416
+
+
+def test_template_apply_only_some_items(client, food, banana):
+    items = [{"food_id": food["id"], "amount": 50}, {"food_id": banana["id"], "amount": 120}]
+    tpl = client.post("/api/v1/templates", json={"name": "Two", "items": items}).json()
+    url = f"/api/v1/templates/{tpl['id']}/apply"
+    r = client.post(url, json={"day": DAY, "meal": "snack", "items": [1, 1]})
+    assert r.status_code == 201 and [e["name"] for e in r.json()["entries"]] == ["Banana"]
+    for bad in ([2], [-1], [0, 2], []):
+        assert client.post(url, json={"day": DAY, "meal": "snack", "items": bad}).status_code == 422
+    assert len(meals(client)["snack"]["entries"]) == 1
 
 
 def test_template_holds_a_snapshot(client, food):

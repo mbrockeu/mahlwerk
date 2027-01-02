@@ -399,7 +399,7 @@ let nextTemplateId = 1;
 const templates: { id: number; name: string; items: Entry[] }[] = [];
 const templateOut = (tpl: (typeof templates)[number]): Template => ({
   id: tpl.id, name: tpl.name, kcal: Math.round(tpl.items.reduce((s, e) => s + num(e.kcal), 0) * 10) / 10,
-  items: tpl.items.map((e) => ({ name: e.name ?? '?', brand: e.brand, amount: e.amount, unit: e.unit, kcal: e.kcal })),
+  items: tpl.items.map((e) => ({ food_id: e.food_id, name: e.name ?? '?', brand: e.brand, amount: e.amount, unit: e.unit, kcal: e.kcal })),
 });
 const addCopies = (day: string, source: Entry[], meal?: Meal): Entry[] => {
   const list = entries.get(day) ?? [];
@@ -1818,8 +1818,8 @@ export async function mockRequest(method: string, path: string, body?: unknown, 
   if ((r = m(/^templates\/(\d+)\/apply$/)) && method === 'POST') {
     const tpl = templates.find((x) => x.id === Number(r?.[1]));
     if (!tpl) throw new ApiError(404, 'unknown template');
-    const b = body as { day: string; meal: Meal };
-    return { entries: addCopies(b.day, tpl.items, b.meal) };
+    const b = body as { day: string; meal: Meal; items?: number[] };
+    return { entries: addCopies(b.day, tpl.items.filter((_, i) => !b.items || b.items.includes(i)), b.meal) };
   }
   if ((r = m(/^diary\/(\d{4}-\d{2}-\d{2})\/copy$/)) && method === 'POST') {
     const b = body as { from_day: string; meal?: Meal; to_meal?: Meal };

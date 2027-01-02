@@ -227,7 +227,7 @@ Editing or deleting the food later does not change past days; deleting sets `foo
 | POST | `/api/v1/templates` | `{name, from:{day, meal}}` or `{name, items:[{food_id, amount}]}` | Template (201) | `from`: a logged meal of this user, 404 when it has no entries; `items`: 1–30 foods with amounts (amount > 0, ≤ 5000; unknown food → 404), the add sheet saves a favourite combo this way; exactly one of the two (else 422); name 1–80 characters |
 | PATCH | `/api/v1/templates/{id}` | `{name}` | Template | other users' templates → 404 |
 | DELETE | `/api/v1/templates/{id}` | – | 204 | |
-| POST | `/api/v1/templates/{id}/apply` | `{day, meal}` | `{entries:Entry[]}` (201) | |
+| POST | `/api/v1/templates/{id}/apply` | `{day, meal, items?}` | `{entries:Entry[]}` (201) | `items`: only these items, by position in `Template.items` (0-based); unknown position or empty list → 422 |
 | GET | `/api/v1/recipes` | – | Recipe[] | all recipes of the household, most recently changed first |
 | POST | `/api/v1/recipes` | `{name, portions, total_weight?, items:[{food_id, amount}]}` | Recipe (201) | see Recipes |
 | GET | `/api/v1/recipes/{id}` | – | Recipe | |
@@ -391,7 +391,9 @@ of its entries.
 
 A **template** is a named, per-user set of snapshots (`template`, `template_item`; schema version 4).
 `POST /api/v1/templates` stores the entries of one logged meal (`from: {day, meal}`) under a name (1–80 characters
-after trimming, else `422`); `apply` logs all items into a chosen day and meal. Later changes to the foods or the
+after trimming, else `422`); `apply` logs all items (or those named in `items`) into a chosen day and meal and never looks at what is
+already there: each item states its `food_id`, so a client can compare first. The interface does: when a food of the template or combo is
+in the meal already, it asks whether to add only what is missing, take over the amounts, or add everything. Later changes to the foods or the
 diary do not touch a template. Templates of other users answer `404`, as does a meal without entries.
 
 ## Recipes

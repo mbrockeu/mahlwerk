@@ -637,6 +637,7 @@ export interface FoodDetail extends Omit<FoodStat, 'share' | 'avg_amount'> {
 }
 
 interface TemplateItem {
+  food_id: number | null;
   name: string;
   brand: string | null;
   amount: number;

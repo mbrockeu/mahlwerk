@@ -17,6 +17,7 @@
   import { fmt, t } from '../lib/i18n';
   import { reducedMotion } from '../lib/motion.svelte';
   import { directory, ensureNutrients } from '../lib/nutrients.svelte';
+  import { nameTaken } from '../lib/merge';
   import { entryAmount } from '../lib/portion';
   import { navigate } from '../lib/router.svelte';
   import { viewOnly } from '../lib/viewOnly.svelte';
@@ -130,6 +131,7 @@
   // save a logged meal as a template (inline form inside the opened meal)
   let templating = $state<Meal | null>(null);
   let tplName = $state('');
+  let tplNames = $state<{ id: number; name: string }[] | null>(null);
   let tplError = $state('');
   let tplBusy = $state(false);
   function startTemplate(m: Meal) {
@@ -137,6 +139,7 @@
     tplName = `${mealName(m)}: ${names}`.slice(0, 80);
     tplError = '';
     templating = m;
+    void api.templates().then((list) => (tplNames = list), () => (tplNames = null)); // only for the hint on a name that exists
   }
   async function saveTemplate(event: SubmitEvent, m: Meal) {
     event.preventDefault();
@@ -417,6 +420,7 @@
                   <label class="field"><span>{t('templateName')}</span>
                     <input bind:value={tplName} maxlength="80" autocomplete="off" aria-invalid={tplError ? 'true' : undefined} />
                   </label>
+                  {#if nameTaken(tplName, tplNames)}<p class="note" role="status">{t('templateNameTaken')}</p>{/if}
                   {#if tplError}<p class="note warn" role="alert">{tplError}</p>{/if}
                   <div class="tplbtns">
                     <button class="btn primary" disabled={tplBusy}>{t('save')}</button>
